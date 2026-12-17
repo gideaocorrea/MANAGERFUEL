@@ -298,7 +298,8 @@
         </div>
         <div>
           <label for="tgChatIds">Chat IDs (um por linha)</label>
-          <textarea id="tgChatIds" placeholder="123456789" spellcheck="false"></textarea>
+          <textarea id="tgChatIds" placeholder="123456789&#10;-1001234567890" spellcheck="false"></textarea>
+          <small class="hint-small">Um número por linha. Aceita IDs positivos (pessoa) e negativos (grupo).</small>
         </div>
         <div>
           <label>🕐 Horário das notificações (início → fim)</label>
@@ -307,7 +308,7 @@
             <span>até</span>
             <input type="time" id="tgNotifyEnd" value="20:00" title="Não envia depois dessa hora">
           </div>
-          <small class="hint-small">Só envia notificações dentro desta janela. Deixe 08:00 → 23:59 para o dia todo.</small>
+          <small class="hint-small">Só envia notificações dentro desta janela. Deixe 00:00 → 23:59 para o dia todo.</small>
         </div>
         <div class="row">
           <label>Intervalo entre reenvios / máximo</label>
@@ -336,8 +337,9 @@
         1. No Telegram, fale com <code>@BotFather</code> → <code>/newbot</code> → copie o token.<br>
         2. Se vazar, use <code>/revoke</code> para gerar outro.<br>
         3. Procure seu bot no Telegram e mande <code>/start</code>.<br>
-        4. Abra <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> e copie <code>"chat":{"id":123...}</code>.<br>
-        5. Cole aqui, salve e clique em <b>Enviar teste</b>.
+        4. Com a agenda aberta, mande <code>/chatid</code> no chat do bot — ele responde com o número.<br>
+        5. Para grupo: adicione o bot ao grupo, mande <code>/chatid</code> dentro do grupo.<br>
+        6. Cole os números (um por linha), salve e clique em <b>Enviar teste</b>.
       </div>
     </div>
   </div>
@@ -516,9 +518,9 @@ function isInWindow(nowMin, startStr, endStr) {
   const start = timeToMin(startStr);
   const end = timeToMin(endStr);
   if (start === null || end === null) return true;
-  if (start === end) return true; // 24h
+  if (start === end) return true;
   if (start < end) return nowMin >= start && nowMin < end;
-  return nowMin >= start || nowMin < end; // overnight (ex: 22:00-06:00)
+  return nowMin >= start || nowMin < end;
 }
 
 /* ============ LEMBRETES FIXOS ============ */
@@ -620,7 +622,6 @@ async function checkAndSendReminders() {
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
-  // Janela global
   if (!isInWindow(nowMin, tg.notifyStart, tg.notifyEnd)) return;
 
   const nowTs = Date.now();
@@ -634,7 +635,6 @@ async function checkAndSendReminders() {
     const task = day.tasks.find(t => t.recurringId === r.id);
     if (!task || task.done) continue;
 
-    // Horário específico do lembrete: só dispara depois desse horário
     if (r.time) {
       const rMin = timeToMin(r.time);
       if (rMin !== null && nowMin < rMin) continue;
@@ -1006,7 +1006,6 @@ function renderRecurringList() {
     else if (r.weekend === 'next') meta += ' · adia p/ segunda';
     if (r.time) {
       meta += ' · 🕐 ' + r.time;
-      // Aviso: horário fora da janela de notificações
       const rMin = timeToMin(r.time);
       if (rMin !== null && tg.token && startMin !== null && endMin !== null && startMin !== endMin) {
         let inWin;
@@ -1091,18 +1090,35 @@ tgForm.addEventListener('submit', e => {
   ensureRecurringForDay(keyOf(dateAt(0)), dateAt(0));
 });
 
+/* ===== TESTE: envia para TODOS os chat_ids ===== */
 tgTestBtn.addEventListener('click', async () => {
   const token = tgToken.value.trim();
   const chatIds = tgChatIds.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (!token) { showTgStatus('❌ Token vazio.', 'err'); return; }
   if (!chatIds.length) { showTgStatus('❌ Nenhum chat ID.', 'err'); return; }
+
   store._telegram.token = token;
   store._telegram.chatIds = chatIds;
   save();
-  showTgStatus('⏳ Enviando teste...', 'info');
-  const ok = await sendMessage(chatIds[0], '✅ Teste: agenda conectada! Janela atual: ' + store._telegram.notifyStart + '–' + store._telegram.notifyEnd);
-  if (ok) showTgStatus('✅ Enviado! Verifique o Telegram.', 'ok');
-  else showTgStatus('❌ Falha no envio.', 'err');
+
+  showTgStatus('⏳ Enviando teste para ' + chatIds.length + ' chat(s)...', 'info');
+
+  const text = '✅ Teste: agenda conectada! Janela atual: ' + store._telegram.notifyStart + '–' + store._telegram.notifyEnd;
+  let okCount = 0;
+  const failedIds = [];
+
+  for (let i = 0; i < chatIds.length; i++) {
+    const ok = await sendMessage(chatIds[i], text);
+    if (ok) okCount++;
+    else failedIds.push(chatIds[i]);
+    if (i < chatIds.length - 1) await new Promise(res => setTimeout(res, 200));
+  }
+
+  if (failedIds.length === 0) {
+    showTgStatus('✅ Enviado para ' + okCount + ' chat(s)! Verifique o Telegram.', 'ok');
+  } else {
+    showTgStatus('⚠️ ' + okCount + ' ok · ' + failedIds.length + ' falharam: ' + failedIds.join(', '), 'err');
+  }
 });
 
 tgClearHistoryBtn.addEventListener('click', () => {
