@@ -1,2780 +1,1175 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FuelManager - Controle de Veículos</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', 'Segoe UI', sans-serif;
-        }
-        
-        :root {
-            --primary: #4361ee;
-            --secondary: #3a0ca3;
-            --success: #4cc9f0;
-            --warning: #f72585;
-            --danger: #e63946;
-            --light: #f8f9fa;
-            --dark: #2b2d42;
-            --gray: #8d99ae;
-            --background: #f5f7fa;
-            --info: #7209b7;
-        }
-        
-        body {
-            background-color: var(--background);
-            color: #333;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        
-        .container {
-            max-width: 360px;
-            margin: 0 auto;
-            padding: 15px;
-            background: white;
-            min-height: 100vh;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.08);
-            position: relative;
-        }
-        
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 0;
-            margin-bottom: 15px;
-            border-bottom: 1px solid #eee;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            margin: -15px -15px 20px -15px;
-            padding: 20px 15px;
-            border-radius: 0 0 15px 15px;
-        }
-        
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 700;
-            font-size: 1.3rem;
-        }
-        
-        .logo i {
-            font-size: 1.8rem;
-        }
-        
-        .user-actions {
-            display: flex;
-            gap: 15px;
-        }
-        
-        .user-actions i {
-            font-size: 1.3rem;
-            color: white;
-            cursor: pointer;
-            transition: transform 0.2s;
-        }
-        
-        .user-actions i:hover {
-            transform: scale(1.1);
-        }
-        
-        .tab-content {
-            display: none;
-            animation: fadeIn 0.4s ease;
-        }
-        
-        .tab-content.active {
-            display: block;
-        }
-        
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.06);
-            border: 1px solid #f0f0f0;
-            transition: transform 0.3s, box-shadow 0.3s;
-        }
-        
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.09);
-        }
-        
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #f5f5f5;
-        }
-        
-        .card-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--dark);
-        }
-        
-        .vehicle-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 15px;
-            position: relative;
-        }
-        
-        .vehicle-icon {
-            width: 55px;
-            height: 55px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            color: white;
-            box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
-        }
-        
-        .vehicle-details h3 {
-            font-size: 1.2rem;
-            margin-bottom: 5px;
-            color: var(--dark);
-        }
-        
-        .vehicle-details p {
-            color: var(--gray);
-            font-size: 0.9rem;
-        }
-        
-        .stats {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 15px;
-        }
-        
-        .stat-box {
-            background: linear-gradient(to bottom right, #f8f9fa, #e9ecef);
-            padding: 15px;
-            border-radius: 12px;
-            text-align: center;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
-        }
-        
-        .stat-value {
-            font-size: 1.3rem;
-            font-weight: 700;
-            color: var(--primary);
-            margin-bottom: 5px;
-        }
-        
-        .stat-label {
-            font-size: 0.85rem;
-            color: var(--gray);
-            font-weight: 500;
-        }
-        
-        .tank-level {
-            margin: 20px 0;
-        }
-        
-        .tank-header {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-        }
-        
-        .tank-label {
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: var(--dark);
-        }
-        
-        .tank-value {
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: var(--primary);
-        }
-        
-        .tank-bar {
-            height: 12px;
-            background: #eee;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-        
-        .tank-fill {
-            height: 100%;
-            background: linear-gradient(to right, var(--primary), var(--secondary));
-            border-radius: 10px;
-            width: 65%;
-            transition: width 1s ease;
-            box-shadow: 0 0 10px rgba(67, 97, 238, 0.4);
-        }
-        
-        .autonomy-info {
-            font-size: 0.8rem;
-            color: var(--gray);
-            text-align: right;
-            margin-top: 5px;
-        }
-        
-        .action-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-top: 20px;
-        }
-        
-        .btn {
-            padding: 14px;
-            border-radius: 12px;
-            border: none;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 0.95rem;
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.3);
-        }
-        
-        .btn-secondary {
-            background: white;
-            color: var(--dark);
-            border: 1px solid #eee;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
-        }
-        
-        .btn-danger {
-            background: linear-gradient(135deg, var(--danger), #d90429);
-            color: white;
-            box-shadow: 0 4px 12px rgba(231, 57, 70, 0.3);
-        }
-        
-        .btn-info {
-            background: linear-gradient(135deg, var(--info), #560bad);
-            color: white;
-            box-shadow: 0 4px 12px rgba(114, 9, 183, 0.3);
-        }
-        
-        .btn:hover {
-            opacity: 0.92;
-            transform: translateY(-2px);
-        }
-        
-        .btn-primary:hover {
-            box-shadow: 0 6px 15px rgba(67, 97, 238, 0.4);
-        }
-        
-        .btn-danger:hover {
-            box-shadow: 0 6px 15px rgba(231, 57, 70, 0.4);
-        }
-        
-        .btn-info:hover {
-            box-shadow: 0 6px 15px rgba(114, 9, 183, 0.4);
-        }
-        
-        .list-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 15px 0;
-            border-bottom: 1px solid #f5f5f5;
-            transition: background 0.2s;
-        }
-        
-        .list-item:hover {
-            background: #fafafa;
-            border-radius: 8px;
-            padding-left: 10px;
-            padding-right: 10px;
-        }
-        
-        .list-item:last-child {
-            border-bottom: none;
-        }
-        
-        .item-title {
-            font-weight: 500;
-            color: var(--dark);
-        }
-        
-        .item-value {
-            color: var(--dark);
-            font-weight: 600;
-        }
-        
-        .item-details {
-            font-size: 0.85rem;
-            color: var(--gray);
-            margin-top: 4px;
-        }
-        
-        .nav-bottom {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: white;
-            display: flex;
-            justify-content: space-around;
-            padding: 12px 0;
-            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.1);
-            max-width: 360px;
-            margin: 0 auto;
-            z-index: 1000;
-            border-radius: 20px 20px 0 0;
-        }
-        
-        .nav-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 8px 15px;
-            border-radius: 12px;
-            color: var(--gray);
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-        
-        .nav-item.active {
-            color: var(--primary);
-            background: rgba(67, 97, 238, 0.1);
-            transform: translateY(-5px);
-        }
-        
-        .nav-item i {
-            font-size: 1.3rem;
-            margin-bottom: 4px;
-            transition: transform 0.3s;
-        }
-        
-        .nav-item.active i {
-            transform: scale(1.15);
-        }
-        
-        .nav-label {
-            font-size: 0.75rem;
-            font-weight: 500;
-        }
-        
-        .chart-container {
-            height: 220px;
-            margin: 15px 0;
-        }
-        
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: var(--success);
-            color: white;
-            padding: 15px 20px;
-            border-radius: 12px;
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            z-index: 1001;
-            transform: translateX(200%);
-            transition: transform 0.4s ease;
-            max-width: 300px;
-        }
-        
-        .notification.show {
-            transform: translateX(0);
-        }
-        
-        .form-group {
-            margin-bottom: 18px;
-        }
-        
-        .form-label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
-            font-size: 0.95rem;
-            color: var(--dark);
-        }
-        
-        .form-input {
-            width: 100%;
-            padding: 14px;
-            border: 1px solid #e9ecef;
-            border-radius: 10px;
-            font-size: 1rem;
-            transition: border 0.3s, box-shadow 0.3s;
-        }
-        
-        .form-input:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
-        }
-        
-        textarea.form-input {
-            min-height: 100px;
-            resize: vertical;
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(15px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 40px 0;
-            color: var(--gray);
-        }
-        
-        .empty-state i {
-            font-size: 3rem;
-            margin-bottom: 15px;
-            opacity: 0.7;
-        }
-        
-        .empty-state p {
-            margin-top: 12px;
-            font-size: 1.1rem;
-        }
-        
-        .badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            margin-left: 8px;
-        }
-        
-        .badge-success {
-            background: rgba(76, 201, 240, 0.15);
-            color: var(--success);
-        }
-        
-        .badge-warning {
-            background: rgba(247, 37, 133, 0.15);
-            color: var(--warning);
-        }
-        
-        .badge-info {
-            background: rgba(114, 9, 183, 0.15);
-            color: var(--info);
-        }
-        
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 1002;
-            align-items: center;
-            justify-content: center;
-            animation: fadeIn 0.3s;
-        }
-        
-        .modal-content {
-            background: white;
-            border-radius: 16px;
-            padding: 25px;
-            width: 320px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-            transform: scale(0.9);
-            animation: zoomIn 0.3s forwards;
-            max-height: 80vh;
-            overflow-y: auto;
-        }
-        
-        @keyframes zoomIn {
-            to {
-                transform: scale(1);
-            }
-        }
-        
-        .welcome-message {
-            text-align: center;
-            margin-bottom: 20px;
-            font-size: 1.1rem;
-            color: var(--dark);
-            font-weight: 500;
-        }
-        
-        .consumption-comparison {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 10px;
-            padding: 10px;
-            background: #f9f9f9;
-            border-radius: 10px;
-        }
-        
-        .comparison-label {
-            font-size: 0.9rem;
-            color: var(--gray);
-        }
-        
-        .comparison-value {
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-        
-        .positive {
-            color: #2ecc71;
-        }
-        
-        .negative {
-            color: #e74c3c;
-        }
-        
-        .delete-btn {
-            position: absolute;
-            right: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(231, 57, 70, 0.1);
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--danger);
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        
-        .delete-btn:hover {
-            background: var(--danger);
-            color: white;
-        }
-        
-        .vehicle-type-selector {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
-        
-        .vehicle-type {
-            flex: 1;
-            text-align: center;
-            padding: 12px;
-            border: 2px solid #eee;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        
-        .vehicle-type.active {
-            border-color: var(--primary);
-            background: rgba(67, 97, 238, 0.1);
-        }
-        
-        .vehicle-type i {
-            font-size: 1.5rem;
-            margin-bottom: 5px;
-            color: var(--primary);
-        }
-        
-        .vehicle-type.active i {
-            color: var(--primary);
-        }
-        
-        .km-update-form {
-            padding: 15px;
-            background: #f9f9f9;
-            border-radius: 10px;
-            margin-top: 15px;
-        }
-        
-        .fuel-price-section {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-        
-        .fuel-price-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        
-        .fuel-price-title {
-            font-weight: 600;
-            color: var(--dark);
-        }
-        
-        .fuel-price-value {
-            font-weight: 700;
-            color: var(--primary);
-            font-size: 1.1rem;
-        }
-        
-        .maintenance-status {
-            font-size: 0.8rem;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-weight: 600;
-        }
-        
-        .status-pending {
-            background-color: #fff3cd;
-            color: #856404;
-        }
-        
-        .status-completed {
-            background-color: #d4edda;
-            color: #155724;
-        }
-        
-        .status-overdue {
-            background-color: #f8d7da;
-            color: #721c24;
-        }
-        
-        .maintenance-item {
-            position: relative;
-        }
-        
-        .maintenance-details {
-            font-size: 0.85rem;
-            color: var(--gray);
-            margin-top: 4px;
-            line-height: 1.4;
-        }
-        
-        .maintenance-km {
-            font-size: 0.8rem;
-            color: var(--info);
-            font-weight: 600;
-            margin-top: 4px;
-        }
-        
-        .checkbox-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        
-        .checkbox-group input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-        }
-        
-        .connection-status {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            padding: 5px 10px;
-            border-radius: 15px;
-            font-size: 0.7rem;
-            font-weight: bold;
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            background-color: #f44336;
-            color: white;
-        }
-        
-        .connection-online {
-            background-color: #4CAF50 !important;
-        }
-        
-        .connection-offline {
-            background-color: #f44336 !important;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda · Caderno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  :root{ --paper:#fdfaf3; --ink:#33404d; --muted:#95a5a6; --red:#c0392b; --line:#e4edf5; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px; padding: 20px 16px;
+    font-family: 'Patrick Hand', 'Segoe UI', system-ui, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(circle at 50% 25%, #6b4b32 0%, #3a2517 55%, #1e130b 100%);
+    background-attachment: fixed; user-select: none;
+  }
+  /* Indicador de sincronização */
+  .sync-status {
+    position: fixed; top: 12px; right: 14px; z-index: 200;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(0,0,0,.45); color: #eee;
+    font-size: 12px; letter-spacing: .04em;
+    backdrop-filter: blur(4px);
+  }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #95a5a6; transition: background .3s; }
+  .sync-dot.online { background: #27ae60; box-shadow: 0 0 8px rgba(39,174,96,.7); }
+  .sync-dot.offline { background: #e74c3c; }
+  .sync-dot.syncing { background: #f39c12; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+
+  /* Livro */
+  .book { position: relative; width: min(1500px,96vw); height: clamp(500px,75vh,850px); perspective: 2600px; }
+  .book::after { content:""; position:absolute; left:4%; right:4%; bottom:-18px; height:30px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 70%); filter: blur(6px); z-index:0; }
+  .page { position:absolute; top:0; width:50%; height:100%; overflow:hidden;
+    background-color: var(--paper); box-shadow: 0 18px 34px rgba(0,0,0,.5); z-index:1; }
+  .page--left { left:0; border-radius: 10px 0 0 10px; background-image: linear-gradient(to left, rgba(0,0,0,.09), transparent 16%); }
+  .page--right { left:50%; border-radius: 0 10px 10px 0; background-image: linear-gradient(to right, rgba(0,0,0,.09), transparent 16%); }
+  .book__spine { position:absolute; top:0; left:50%; width:48px; height:100%; transform: translateX(-50%);
+    background: linear-gradient(to right, transparent 0%, rgba(0,0,0,.14) 40%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.14) 60%, transparent 100%);
+    pointer-events:none; z-index:6; }
+  .flip { position:absolute; top:0; left:50%; width:50%; height:100%; transform-origin: left center;
+    transform-style: preserve-3d; z-index:20; pointer-events:none; visibility:hidden; will-change: transform; }
+  .flip__face { position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    background-color: var(--paper); box-shadow: 0 0 24px rgba(0,0,0,.35); }
+  .flip__face--front { border-radius: 0 10px 10px 0; background-image: linear-gradient(to right, rgba(0,0,0,.09), transparent 16%); }
+  .flip__face--back { transform: rotateY(180deg); border-radius: 10px 0 0 10px; background-image: linear-gradient(to left, rgba(0,0,0,.09), transparent 16%); }
+
+  /* Conteúdo */
+  .page__inner { display:flex; flex-direction:column; height:100%; padding:28px 28px 22px; min-height:0; user-select:text; }
+  .page__inner--left { padding-right:48px; }
+  .page__inner--right { padding-left:48px; }
+  .date { display:flex; align-items:baseline; gap:16px; margin-bottom:18px; flex-shrink:0; }
+  .date__num { font-family:'Caveat',cursive; font-weight:700; font-size:66px; line-height:.85; color:var(--red); }
+  .date__info { display:flex; flex-direction:column; line-height:1.2; }
+  .date__wd { font-size:22px; text-transform:capitalize; color:#2c3e50; }
+  .date__my { font-size:16px; color:var(--muted); }
+  .section-title { font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);
+    border-bottom:1.5px solid #e7edf2; padding-bottom:6px; margin-bottom:12px; flex-shrink:0; }
+  .tasks { list-style:none; margin:0; padding:0 6px 0 0; flex:1; min-height:0; overflow-y:auto; }
+  .tasks::-webkit-scrollbar, .notes::-webkit-scrollbar, .modal__body::-webkit-scrollbar { width:7px; }
+  .tasks::-webkit-scrollbar-thumb, .notes::-webkit-scrollbar-thumb, .modal__body::-webkit-scrollbar-thumb { background:#d9e2ea; border-radius:8px; }
+  .task { display:flex; align-items:flex-start; gap:12px; padding:8px 0; border-bottom:1px dashed #e8eef3; }
+  .task__check { flex:0 0 20px; width:20px; height:20px; margin-top:4px; padding:0;
+    border:2px solid #b8c6d0; border-radius:5px; background:transparent; cursor:pointer; transition:.15s; position:relative; }
+  .task__check:hover { border-color: var(--red); }
+  .task--done .task__check { background:#27ae60; border-color:#27ae60; }
+  .task--done .task__check::after { content:"✓"; color:#fff; font-size:14px; line-height:15px; display:block; }
+  .task__text { flex:1; font-size:19px; line-height:1.35; word-break:break-word; }
+  .task--recurring .task__text::before { content:"↻ "; color:var(--red); font-weight:700; }
+  .task--done .task__text { text-decoration: line-through; color:#b8c6d0; }
+  .task--done .task__text::before { color:#b8c6d0; }
+  .task__del { border:0; background:transparent; color:#cfd8dc; font-size:22px; line-height:1; cursor:pointer; opacity:0; transition:.15s; padding:0 2px; }
+  .task:hover .task__del { opacity:1; }
+  .task__del:hover { color:#e74c3c; }
+  .task-form { display:flex; gap:8px; margin-top:12px; flex-shrink:0; }
+  .task-form input { flex:1; min-width:0; border:0; border-bottom:1.5px dashed #cfd8dc; background:transparent;
+    font:inherit; font-size:18px; padding:6px 2px; outline:none; color:var(--ink); }
+  .task-form input::placeholder { color:#c3cdd6; }
+  .task-form input:focus { border-bottom-color: var(--red); }
+  .task-form button { flex:0 0 34px; width:34px; height:34px; border-radius:50%; border:0; background:var(--red); color:#fff;
+    font-size:22px; line-height:1; cursor:pointer; transition:.15s; }
+  .task-form button:hover { background:#a93226; transform:scale(1.06); }
+  .notes { flex:1; min-height:0; overflow-y:auto; outline:none; font-size:19px; line-height:34px; padding:0 6px 0 2px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, var(--line) 33px, var(--line) 34px); }
+  .notes:empty::before, .notes:has(> br:only-child)::before { content:"Escreva aqui suas anotações..."; color:#c3cdd6; pointer-events:none; }
+
+  /* Controles */
+  .controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .controls button { font-family:inherit; font-size:17px; color:#f4e9dc; background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.22); padding:10px 22px; border-radius:999px; cursor:pointer; transition:.2s; backdrop-filter: blur(4px); }
+  .controls button:hover { background: rgba(255,255,255,.24); }
+  .controls button:active { transform: scale(.96); }
+  .controls button:disabled { opacity:.3; cursor:not-allowed; }
+  .controls button.btn--accent { background: var(--red); border-color: var(--red); color:#fff; }
+  .controls button.btn--accent:hover { background:#a93226; border-color:#a93226; }
+  .date-picker { color-scheme: dark; font-family:inherit; font-size:16px; color:#f4e9dc; background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.22); padding:9px 16px; border-radius:999px; cursor:pointer; outline:none; transition:.2s;
+    backdrop-filter: blur(4px); min-width:150px; }
+  .date-picker:hover { background: rgba(255,255,255,.20); }
+  .date-picker:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,.3); }
+  .date-picker:disabled { opacity:.4; cursor:wait; }
+  .day-label { color:#e8d8c4; font-size:18px; letter-spacing:.04em; min-width:260px; text-align:center; }
+  .day-label b { color:#ffd9a0; font-weight:400; }
+
+  /* Modais */
+  .modal-overlay { position:fixed; inset:0; background: rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center;
+    z-index:100; padding:20px; backdrop-filter: blur(4px); }
+  .modal-overlay[hidden] { display:none; }
+  .modal { background: var(--paper); border-radius:14px; width:min(720px,100%); max-height:92vh; display:flex; flex-direction:column;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); color: var(--ink); font-family:'Patrick Hand', sans-serif; overflow:hidden; user-select:text; }
+  .modal__header { display:flex; justify-content:space-between; align-items:center; padding:18px 24px;
+    border-bottom:1px solid #e7edf2; flex-shrink:0; }
+  .modal__header h2 { margin:0; font-family:'Caveat',cursive; font-size:34px; color:var(--red); font-weight:700; }
+  .modal__close { background:none; border:none; font-size:30px; color:var(--muted); cursor:pointer; line-height:1; padding:0 4px; transition:.15s; }
+  .modal__close:hover { color: var(--red); }
+  .modal__body { padding:18px 24px 24px; overflow-y:auto; flex:1; }
+  .modal__hint { margin:0 0 14px; font-size:16px; color:var(--muted); }
+  .recurring-list { list-style:none; margin:0 0 18px; padding:0; }
+  .recurring-list:empty { display:none; }
+  .recurring-list li { display:flex; align-items:center; gap:10px; padding:12px 14px; background:#fff; border-radius:10px;
+    margin-bottom:8px; font-size:18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .rec-info { flex:1; min-width:0; }
+  .rec-title { display:block; font-weight:700; word-break:break-word; }
+  .rec-title::before { content:"↻ "; color:var(--red); }
+  .rec-meta { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
+  .rec-del { background:none; border:none; color:#e74c3c; font-size:24px; cursor:pointer; line-height:1; padding:0 4px; flex-shrink:0; }
+  .rec-del:hover { color:#c0392b; }
+  .recurring-form, .tg-form { display:flex; flex-direction:column; gap:12px; padding:18px; background:#f6f3ec; border-radius:12px; }
+  .recurring-form input, .recurring-form select,
+  .tg-form input, .tg-form select, .tg-form textarea {
+    font:inherit; font-size:17px; padding:10px 12px; border:1px solid #d0d8e0; border-radius:8px;
+    background:#fff; color:var(--ink); outline:none; min-width:0; width:100%;
+  }
+  .tg-form textarea { resize: vertical; min-height: 70px; font-family: monospace; font-size: 14px; }
+  .recurring-form input:focus, .recurring-form select:focus,
+  .tg-form input:focus, .tg-form select:focus, .tg-form textarea:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,.12); }
+  .tg-form label { font-size:15px; color:var(--muted); display:block; }
+  .tg-form .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .tg-form .row > label { flex: 0 0 100%; }
+  .tg-form .row > select { flex:1; min-width:130px; }
+  .recurring-form__row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .recurring-form__row > select { flex:1; min-width:130px; }
+  .recurring-form__row > label { font-size:15px; color:var(--muted); white-space:nowrap; }
+  .recurring-form__row > label + select { flex:1; }
+  .recurring-form button[type="submit"] { font:inherit; font-size:18px; background: var(--red); color:#fff; border:none;
+    padding:12px 20px; border-radius:10px; cursor:pointer; transition:.15s; align-self:flex-start; }
+  .recurring-form button[type="submit"]:hover { background:#a93226; }
+  .tg-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+  .tg-buttons button { font:inherit; font-size:17px; padding:11px 18px; border-radius:10px; border:none; cursor:pointer; transition:.15s; }
+  .tg-buttons .btn-primary { background: var(--red); color:#fff; }
+  .tg-buttons .btn-primary:hover { background:#a93226; }
+  .tg-buttons .btn-secondary { background:#e7edf2; color: var(--ink); }
+  .tg-buttons .btn-secondary:hover { background:#d9e2ea; }
+  .tg-status { padding:10px 14px; border-radius:8px; font-size:15px; min-height:20px; }
+  .tg-status:empty { display:none; }
+  .tg-status.ok { background:#e8f5e9; color:#2e7d32; }
+  .tg-status.err { background:#ffebee; color:#c62828; }
+  .tg-status.info { background:#e3f2fd; color:#1565c0; }
+  .tg-help { font-size:14px; color:var(--muted); line-height:1.5; margin-top:12px; padding-top:12px; border-top:1px dashed #d0d8e0; }
+  .tg-help code { background:#fff; padding:1px 6px; border-radius:4px; font-size:13px; }
+
+  @media (min-width: 1100px) {
+    .page__inner { padding:42px 42px 30px; }
+    .page__inner--left { padding-right:68px; }
+    .page__inner--right { padding-left:68px; }
+    .date { margin-bottom:26px; gap:20px; }
+    .date__num { font-size:92px; }
+    .date__wd { font-size:30px; }
+    .date__my { font-size:20px; }
+    .section-title { font-size:17px; margin-bottom:16px; padding-bottom:8px; }
+    .task { padding:11px 0; gap:14px; }
+    .task__check { flex-basis:24px; width:24px; height:24px; margin-top:5px; }
+    .task--done .task__check::after { font-size:17px; line-height:18px; }
+    .task__text { font-size:24px; }
+    .task__del { font-size:26px; }
+    .task-form { gap:12px; margin-top:14px; }
+    .task-form input { font-size:22px; padding:8px 4px; }
+    .task-form button { flex-basis:40px; width:40px; height:40px; font-size:26px; }
+    .notes { font-size:24px; line-height:40px;
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--line) 39px, var(--line) 40px); }
+    .controls button { font-size:18px; padding:12px 26px; }
+    .date-picker { font-size:17px; padding:11px 20px; min-width:170px; }
+    .day-label { font-size:20px; min-width:340px; }
+  }
+  @media (max-width: 700px) {
+    .book { width:96vw; height: clamp(440px,72vh,620px); }
+    .page__inner { padding:16px 14px 14px; }
+    .page__inner--left { padding-right:26px; }
+    .page__inner--right { padding-left:26px; }
+    .date__num { font-size:46px; }
+    .date__wd { font-size:16px; }
+    .date__my { font-size:13px; }
+    .task__text, .notes { font-size:16px; }
+    .notes { line-height:30px;
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 29px, var(--line) 29px, var(--line) 30px); }
+    .day-label { min-width:0; font-size:15px; }
+    .modal__header h2 { font-size:28px; }
+    .date-picker { font-size:14px; padding:8px 12px; min-width:130px; }
+    .sync-status { font-size: 11px; padding: 4px 10px; }
+  }
+</style>
 </head>
 <body>
-    <!-- Status de conexão -->
-    <div id="connectionStatus" class="connection-status connection-offline">
-        <i class="fas fa-wifi-slash"></i>
-        <span>OFFLINE</span>
+
+<div class="sync-status" id="syncStatus" title="Status da sincronização">
+  <span class="sync-dot" id="syncDot"></span>
+  <span id="syncText">Conectando…</span>
+</div>
+
+<div class="book" id="book">
+  <div class="page page--left"  id="pageLeft"></div>
+  <div class="page page--right" id="pageRight"></div>
+  <div class="flip" id="flip" aria-hidden="true">
+    <div class="flip__face flip__face--front"></div>
+    <div class="flip__face flip__face--back"></div>
+  </div>
+  <div class="book__spine"></div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn" title="Página anterior (←)">‹ Anterior</button>
+  <div class="day-label" id="dayLabel"></div>
+  <input type="date" id="datePicker" class="date-picker" title="Escolha uma data">
+  <button id="todayBtn" title="Ir para hoje">Hoje</button>
+  <button id="nextBtn" title="Próxima página (→)">Próxima ›</button>
+  <button id="openRecurringBtn" class="btn--accent">↻ Fixos</button>
+  <button id="openTelegramBtn" class="btn--accent">⚙️ Telegram</button>
+  <button id="backupBtn">💾 Backup</button>
+  <button id="importBtn">📥 Restaurar</button>
+</div>
+
+<!-- MODAL: Lembretes fixos -->
+<div class="modal-overlay" id="recurringModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h2>Lembretes fixos</h2>
+      <button class="modal__close" id="closeRecurringModal">×</button>
     </div>
-
-    <div class="container" id="appContainer">
-        <header>
-            <div class="logo">
-                <i class="fas fa-gas-pump"></i>
-                <span>FuelManager</span>
-            </div>
-            <div class="user-actions">
-                <i class="fas fa-bell" onclick="toggleNotifications()"></i>
-                <i class="fas fa-cog" onclick="showSettings()"></i>
-            </div>
-        </header>
-        
-        <div id="dashboard" class="tab-content active">
-            <div class="fuel-price-section">
-                <div class="fuel-price-header">
-                    <div class="fuel-price-title">Preço da Gasolina</div>
-                    <div class="fuel-price-value" id="currentFuelPrice">R$ 5,89/L</div>
-                </div>
-                <button class="btn btn-secondary" onclick="showFuelPriceModal()" style="width: 100%;">
-                    <i class="fas fa-edit"></i> Alterar Preço
-                </button>
-            </div>
-            
-            <div class="card">
-                <div class="vehicle-info">
-                    <div class="vehicle-icon" id="currentVehicleIcon">
-                        <i class="fas fa-car"></i>
-                    </div>
-                    <div class="vehicle-details">
-                        <h3 id="currentVehicleName">Selecione um veículo</h3>
-                        <p id="currentVehicleDetails">Nenhum veículo cadastrado</p>
-                    </div>
-                </div>
-                
-                <div class="stats">
-                    <div class="stat-box">
-                        <div class="stat-value" id="currentEfficiency">--</div>
-                        <div class="stat-label">km/L</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-value" id="currentKm">--</div>
-                        <div class="stat-label">KM TOTAL</div>
-                    </div>
-                </div>
-                
-                <div class="tank-level">
-                    <div class="tank-header">
-                        <span class="tank-label">Nível do Tanque</span>
-                        <span class="tank-value" id="currentTankLevel">--%</span>
-                    </div>
-                    <div class="tank-bar">
-                        <div class="tank-fill" id="currentTankFill"></div>
-                    </div>
-                    <div class="autonomy-info" id="autonomyInfo">
-                        Autonomia: -- km
-                    </div>
-                </div>
-                
-                <div class="consumption-comparison" id="consumptionComparison">
-                    <span class="comparison-label">Vs. último mês</span>
-                    <span class="comparison-value">--</span>
-                </div>
-            </div>
-            
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Consumo Mensal</div>
-                    <i class="fas fa-chart-line" style="color: var(--primary);"></i>
-                </div>
-                <div class="chart-container">
-                    <canvas id="consumptionChart"></canvas>
-                </div>
-            </div>
-            
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Último Abastecimento</div>
-                    <i class="fas fa-history" style="color: var(--primary);"></i>
-                </div>
-                
-                <div class="list-item" id="lastRefuelItem">
-                    <div>
-                        <div class="item-title">Nenhum abastecimento</div>
-                        <div class="item-details">Registre seu primeiro abastecimento</div>
-                    </div>
-                    <div class="item-value">--</div>
-                </div>
-                
-                <div class="action-buttons">
-                    <button class="btn btn-secondary" onclick="showTab('abastecimento')">
-                        <i class="fas fa-gas-pump"></i> Abastecer
-                    </button>
-                    <button class="btn btn-primary" onclick="showUpdateKmModal()">
-                        <i class="fas fa-sync-alt"></i> Atualizar KM
-                    </button>
-                </div>
-            </div>
-            
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Próximas Manutenções</div>
-                    <i class="fas fa-tools" style="color: var(--info);"></i>
-                </div>
-                
-                <div id="upcomingMaintenanceList">
-                    <div class="empty-state">
-                        <i class="fas fa-tools"></i>
-                        <p>Nenhuma manutenção agendada</p>
-                    </div>
-                </div>
-            </div>
+    <div class="modal__body">
+      <p class="modal__hint">
+        Lembretes que aparecem automaticamente no dia configurado. Se caírem em sábado ou domingo, você escolhe se antecipam para sexta ou adiam para segunda.
+      </p>
+      <ul class="recurring-list" id="recurringList"></ul>
+      <form class="recurring-form" id="recurringForm" autocomplete="off">
+        <input type="text" id="rText" maxlength="140" required placeholder="Ex.: Pagar conta de luz, trocar filtro da água...">
+        <div class="recurring-form__row">
+          <select id="rType">
+            <option value="monthly">Todo mês no dia</option>
+            <option value="weekly">Toda semana</option>
+          </select>
+          <select id="rMonthlyDay"></select>
+          <select id="rWeeklyDay">
+            <option value="1">segunda-feira</option>
+            <option value="2">terça-feira</option>
+            <option value="3">quarta-feira</option>
+            <option value="4">quinta-feira</option>
+            <option value="5">sexta-feira</option>
+            <option value="6">sábado</option>
+            <option value="0">domingo</option>
+          </select>
         </div>
-        
-        <div id="veiculos" class="tab-content">
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Meus Veículos</div>
-                    <i class="fas fa-plus" style="color: var(--primary); cursor: pointer;" onclick="showAddVehicleModal()"></i>
-                </div>
-                
-                <div id="vehiclesList">
-                    <div class="empty-state">
-                        <i class="fas fa-car"></i>
-                        <h3>Nenhum veículo cadastrado</h3>
-                        <p>Adicione seu primeiro veículo para começar</p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="card stats-card">
-                <div class="card-header">
-                    <div class="card-title">Estatísticas</div>
-                    <i class="fas fa-chart-pie" style="color: var(--primary);"></i>
-                </div>
-                
-                <div class="list-item">
-                    <div class="item-title">Gasto Mensal</div>
-                    <div class="item-value" id="monthlyExpense">R$ 0,00</div>
-                </div>
-                
-                <div class="list-item">
-                    <div class="item-title">Quilometragem Mensal</div>
-                    <div class="item-value" id="monthlyKm">0 km</div>
-                </div>
-                
-                <div class="list-item">
-                    <div class="item-title">Custo por KM</div>
-                    <div class="item-value" id="costPerKm">R$ 0,00</div>
-                </div>
-            </div>
+        <div class="recurring-form__row">
+          <label>Se cair em fim de semana:</label>
+          <select id="rWeekend">
+            <option value="keep">Não ajustar (manter)</option>
+            <option value="prev">Antecipar para sexta</option>
+            <option value="next">Adiar para segunda</option>
+          </select>
         </div>
-        
-        <div id="abastecimento" class="tab-content">
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Registrar Abastecimento</div>
-                    <i class="fas fa-gas-pump" style="color: var(--primary);"></i>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Veículo</label>
-                    <select class="form-input" id="refuelVehicle">
-                        <option value="">Selecione um veículo</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Data</label>
-                    <input type="date" class="form-input" id="refuelDate">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Posto</label>
-                    <input type="text" class="form-input" id="refuelStation" placeholder="Nome do posto">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Preço por Litro (R$)</label>
-                    <input type="number" step="0.01" class="form-input" id="refuelPrice" placeholder="5,89" value="5.89">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Valor Total (R$)</label>
-                    <input type="number" step="0.01" class="form-input" id="refuelAmount" placeholder="280,00" oninput="calculateLiters()">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Litros Abastecidos</label>
-                    <input type="number" step="0.01" class="form-input" id="refuelLiters" placeholder="Calculado automaticamente" readonly>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Quilometragem Atual</label>
-                    <input type="number" class="form-input" id="refuelKm" placeholder="45290">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Tanque completo?</label>
-                    <select class="form-input" id="refuelFullTank">
-                        <option value="true">Sim</option>
-                        <option value="false">Não</option>
-                    </select>
-                </div>
-                
-                <button class="btn btn-primary" style="width: 100%;" onclick="addRefuel()">
-                    <i class="fas fa-save"></i> Salvar Abastecimento
-                </button>
-            </div>
-            
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Histórico Recente</div>
-                    <i class="fas fa-history" style="color: var(--primary);"></i>
-                </div>
-                
-                <div id="refuelHistoryList">
-                    <div class="empty-state">
-                        <i class="fas fa-history"></i>
-                        <p>Nenhum abastecimento registrado</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div id="manutencoes" class="tab-content">
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Nova Manutenção</div>
-                    <i class="fas fa-tools" style="color: var(--info);"></i>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Veículo</label>
-                    <select class="form-input" id="maintenanceVehicle">
-                        <option value="">Selecione um veículo</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Nome da Manutenção</label>
-                    <input type="text" class="form-input" id="maintenanceName" placeholder="Ex: Troca de óleo, Alinhamento, Freios">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Descrição (opcional)</label>
-                    <textarea class="form-input" id="maintenanceDescription" placeholder="Detalhes sobre o que foi feito..."></textarea>
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Data da Manutenção</label>
-                    <input type="date" class="form-input" id="maintenanceDate">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Quilometragem na Manutenção</label>
-                    <input type="number" class="form-input" id="maintenanceKm" placeholder="KM atual do veículo">
-                </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Repetir a cada (KM)</label>
-                    <input type="number" class="form-input" id="maintenanceRepeatKm" placeholder="Ex: 10000 (repetir a cada 10.000 km)">
-                </div>
-                
-                <div class="checkbox-group">
-                    <input type="checkbox" id="maintenanceCompleted">
-                    <label for="maintenanceCompleted">Manutenção já realizada</label>
-                </div>
-                
-                <button class="btn btn-info" style="width: 100%;" onclick="addMaintenance()">
-                    <i class="fas fa-plus"></i> Adicionar Manutenção
-                </button>
-            </div>
-            
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Histórico de Manutenções</div>
-                    <i class="fas fa-history" style="color: var(--info);"></i>
-                </div>
-                
-                <div id="maintenanceHistoryList">
-                    <div class="empty-state">
-                        <i class="fas fa-tools"></i>
-                        <p>Nenhuma manutenção registrada</p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">Próximas Manutenções</div>
-                    <i class="fas fa-calendar-alt" style="color: var(--info);"></i>
-                </div>
-                
-                <div id="maintenanceUpcomingList">
-                    <div class="empty-state">
-                        <i class="fas fa-calendar-check"></i>
-                        <p>Nenhuma manutenção agendada</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="nav-bottom">
-            <div class="nav-item active" onclick="showTab('dashboard')">
-                <i class="fas fa-home"></i>
-                <span class="nav-label">Dashboard</span>
-            </div>
-            <div class="nav-item" onclick="showTab('veiculos')">
-                <i class="fas fa-car"></i>
-                <span class="nav-label">Veículos</span>
-            </div>
-            <div class="nav-item" onclick="showTab('abastecimento')">
-                <i class="fas fa-gas-pump"></i>
-                <span class="nav-label">Abastecimento</span>
-            </div>
-            <div class="nav-item" onclick="showTab('manutencoes')">
-                <i class="fas fa-tools"></i>
-                <span class="nav-label">Manutenções</span>
-            </div>
-        </div>
+        <button type="submit">Adicionar lembrete fixo</button>
+      </form>
     </div>
-    
-    <div class="notification" id="notification">
-        <i class="fas fa-check-circle"></i>
-        <span id="notificationText">Operação realizada com sucesso!</span>
-    </div>
+  </div>
+</div>
 
-    <!-- Modais -->
-    <div class="modal" id="addVehicleModal">
-        <div class="modal-content">
-            <div class="card-header">
-                <div class="card-title">Adicionar Veículo</div>
-                <i class="fas fa-times" style="cursor: pointer;" onclick="closeModal('addVehicleModal')"></i>
-            </div>
-            
-            <div class="vehicle-type-selector">
-                <div class="vehicle-type active" data-type="car" onclick="selectVehicleType('car')">
-                    <i class="fas fa-car"></i>
-                    <div>Carro</div>
-                </div>
-                <div class="vehicle-type" data-type="motorcycle" onclick="selectVehicleType('motorcycle')">
-                    <i class="fas fa-motorcycle"></i>
-                    <div>Moto</div>
-                </div>
-                <div class="vehicle-type" data-type="truck" onclick="selectVehicleType('truck')">
-                    <i class="fas fa-truck"></i>
-                    <div>Caminhão</div>
-                </div>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Modelo do Veículo</label>
-                <input type="text" class="form-input" id="vehicleModel" placeholder="Ex: Hyundai HB20">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Placa</label>
-                <input type="text" class="form-input" id="vehiclePlate" placeholder="Ex: ABC-1234">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Ano</label>
-                <input type="number" class="form-input" id="vehicleYear" placeholder="Ex: 2022">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Quilometragem Atual</label>
-                <input type="number" class="form-input" id="vehicleKm" placeholder="Ex: 45290">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Capacidade do Tanque (L)</label>
-                <input type="number" class="form-input" id="vehicleTankCapacity" placeholder="Ex: 50">
-            </div>
-            
-            <button class="btn btn-primary" style="width: 100%;" onclick="addVehicle()">
-                <i class="fas fa-plus"></i> Adicionar Veículo
-            </button>
+<!-- MODAL: Telegram -->
+<div class="modal-overlay" id="telegramModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h2>⚙️ Conectar Telegram</h2>
+      <button class="modal__close" id="closeTelegramModal">×</button>
+    </div>
+    <div class="modal__body">
+      <p class="modal__hint">Os lembretes fixos serão enviados para o Telegram enquanto esta página estiver aberta. Toque em "✅ OK" na mensagem para parar de receber.</p>
+      <form class="tg-form" id="tgForm" autocomplete="off">
+        <div>
+          <label for="tgToken">Token do bot (BotFather)</label>
+          <input type="text" id="tgToken" placeholder="1234567890:ABCdef..." spellcheck="false">
         </div>
-    </div>
-
-    <div class="modal" id="updateKmModal">
-        <div class="modal-content">
-            <div class="card-header">
-                <div class="card-title">Atualizar Quilometragem</div>
-                <i class="fas fa-times" style="cursor: pointer;" onclick="closeModal('updateKmModal')"></i>
-            </div>
-            
-            <div class="welcome-message">
-                Atualize a quilometragem do <span id="updateKmVehicleName">veículo</span>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Quilometragem Atual</label>
-                <input type="number" class="form-input" id="updateKmValue" placeholder="Digite a nova quilometragem">
-            </div>
-            
-            <div class="km-update-form">
-                <p><strong>KM anterior:</strong> <span id="previousKm">--</span></p>
-                <p><strong>KM percorridos:</strong> <span id="kmDriven">--</span></p>
-                <p><strong>Nível do tanque atual:</strong> <span id="currentTankBeforeUpdate">--%</span></p>
-                <p><strong>Novo nível estimado:</strong> <span id="estimatedTankAfterUpdate">--%</span></p>
-            </div>
-            
-            <button class="btn btn-primary" style="width: 100%;" onclick="updateKm()">
-                <i class="fas fa-sync-alt"></i> Atualizar Quilometragem
-            </button>
+        <div>
+          <label for="tgChatIds">Chat IDs (um por linha)</label>
+          <textarea id="tgChatIds" placeholder="123456789" spellcheck="false"></textarea>
         </div>
-    </div>
-
-    <div class="modal" id="settingsModal">
-        <div class="modal-content">
-            <div class="card-header">
-                <div class="card-title">Configurações</div>
-                <i class="fas fa-times" style="cursor: pointer;" onclick="closeModal('settingsModal')"></i>
-            </div>
-            <div class="welcome-message">
-                Olá! 👋
-            </div>
-            <div class="form-group">
-                <label class="form-label">Notificações</label>
-                <select class="form-input" id="notificationSettings">
-                    <option value="true">Ativadas</option>
-                    <option value="false">Desativadas</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Tipo de combustível padrão</label>
-                <select class="form-input" id="defaultFuelType">
-                    <option>Gasolina</option>
-                    <option>Etanol</option>
-                    <option>Diesel</option>
-                    <option>Flex</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Limpar todos os dados</label>
-                <button class="btn btn-danger" style="width: 100%;" onclick="clearAllData()">
-                    <i class="fas fa-trash"></i> Limpar Dados
-                </button>
-            </div>
-            <button class="btn btn-primary" style="width: 100%;" onclick="saveSettings()">
-                Salvar Configurações
-            </button>
+        <div class="row">
+          <label>Intervalo entre reenvios / máximo</label>
+          <select id="tgInterval">
+            <option value="15">15 minutos</option>
+            <option value="30">30 minutos</option>
+            <option value="60">1 hora</option>
+            <option value="120">2 horas</option>
+          </select>
+          <select id="tgMaxSends">
+            <option value="3">Máx 3 envios</option>
+            <option value="5">Máx 5 envios</option>
+            <option value="10">Máx 10 envios</option>
+            <option value="0">Ilimitado</option>
+          </select>
         </div>
-    </div>
-
-    <div class="modal" id="fuelPriceModal">
-        <div class="modal-content">
-            <div class="card-header">
-                <div class="card-title">Alterar Preço da Gasolina</div>
-                <i class="fas fa-times" style="cursor: pointer;" onclick="closeModal('fuelPriceModal')"></i>
-            </div>
-            
-            <div class="welcome-message">
-                Defina o preço atual da gasolina
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Preço por Litro (R$)</label>
-                <input type="number" step="0.01" class="form-input" id="newFuelPrice" placeholder="5,89">
-            </div>
-            
-            <button class="btn btn-primary" style="width: 100%;" onclick="updateFuelPrice()">
-                <i class="fas fa-save"></i> Atualizar Preço
-            </button>
+        <div class="tg-buttons">
+          <button type="button" class="btn-secondary" id="tgTestBtn">Enviar teste</button>
+          <button type="button" class="btn-secondary" id="tgClearHistoryBtn">Limpar histórico</button>
+          <button type="submit" class="btn-primary">Salvar</button>
         </div>
+        <div class="tg-status" id="tgStatus"></div>
+      </form>
+      <div class="tg-help">
+        <b>Como obter os dados:</b><br>
+        1. No Telegram, fale com <code>@BotFather</code> → <code>/newbot</code> → copie o token.<br>
+        2. Se o token vazar, use <code>/revoke</code> para gerar outro.<br>
+        3. Procure seu bot no Telegram e mande <code>/start</code>.<br>
+        4. Abra <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> e copie <code>"chat":{"id":123...}</code>.<br>
+        5. Cole aqui, salve e clique em <b>Enviar teste</b>.
+      </div>
     </div>
+  </div>
+</div>
 
-    <div class="modal" id="editMaintenanceModal">
-        <div class="modal-content">
-            <div class="card-header">
-                <div class="card-title">Editar Manutenção</div>
-                <i class="fas fa-times" style="cursor: pointer;" onclick="closeModal('editMaintenanceModal')"></i>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Nome da Manutenção</label>
-                <input type="text" class="form-input" id="editMaintenanceName">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Descrição</label>
-                <textarea class="form-input" id="editMaintenanceDescription"></textarea>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Data</label>
-                <input type="date" class="form-input" id="editMaintenanceDate">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Quilometragem</label>
-                <input type="number" class="form-input" id="editMaintenanceKm">
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Repetir a cada (KM)</label>
-                <input type="number" class="form-input" id="editMaintenanceRepeatKm">
-            </div>
-            
-            <div class="checkbox-group">
-                <input type="checkbox" id="editMaintenanceCompleted">
-                <label for="editMaintenanceCompleted">Manutenção realizada</label>
-            </div>
-            
-            <div class="action-buttons">
-                <button class="btn btn-info" onclick="saveEditedMaintenance()">
-                    <i class="fas fa-save"></i> Salvar
-                </button>
-                <button class="btn btn-danger" onclick="deleteMaintenance()">
-                    <i class="fas fa-trash"></i> Excluir
-                </button>
-            </div>
+<script>
+/* =========================================================
+   FIREBASE — usa a mesma configuração do FuelManager
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyAx529m4KDCWW2Jiea38jTtRf8EhZnaAME",
+  authDomain: "manager-fuel.firebaseapp.com",
+  databaseURL: "https://manager-fuel-default-rtdb.firebaseio.com",
+  projectId: "manager-fuel",
+  storageBucket: "manager-fuel.firebasestorage.app",
+  messagingSenderId: "919016829612",
+  appId: "1:919016829612:web:773e59a5646f8814642509",
+  measurementId: "G-LWJFG2B9VT"
+};
+
+const FB_PATH = 'agenda-caderno';
+
+let db = null;
+let firebaseReady = false;
+let connectionOnline = false;
+let ignoreNextValueEvent = false;
+let syncingFromFirebase = false;
+let pendingSync = false;
+
+try {
+  if (typeof firebase !== 'undefined') {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    firebaseReady = true;
+  }
+} catch (e) {
+  console.warn('Firebase não disponível, usando apenas localStorage:', e);
+}
+
+/* =========================================================
+   CONSTANTES
+   ========================================================= */
+const MONTHS   = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const WEEKDAYS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const STORAGE_KEY = 'agenda-caderno-v1';
+
+/* =========================================================
+   STORE LOCAL
+   ========================================================= */
+let store = {};
+try { store = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) { store = {}; }
+normalizeInPlace();
+
+function normalizeInPlace() {
+  if (!Array.isArray(store._recurring)) store._recurring = [];
+  if (!store._telegram) store._telegram = { token: '', chatIds: [], interval: 30, maxSends: 5 };
+  if (!Array.isArray(store._telegram.chatIds)) store._telegram.chatIds = [];
+  if (!store._sendHistory) store._sendHistory = {};
+  if (typeof store._lastModified !== 'number') store._lastModified = 0;
+}
+
+function normalizeStore(data) {
+  const r = {};
+  if (!data || typeof data !== 'object') { normalizeInPlace.call({}); return r; }
+  for (const k of Object.keys(data)) {
+    if (k === '_recurring') {
+      r._recurring = Array.isArray(data[k]) ? data[k] : [];
+    } else if (k === '_telegram') {
+      const tg = data[k] || {};
+      r._telegram = {
+        token: tg.token || '',
+        chatIds: Array.isArray(tg.chatIds) ? tg.chatIds : [],
+        interval: Number(tg.interval) || 30,
+        maxSends: Number.isFinite(Number(tg.maxSends)) ? Number(tg.maxSends) : 5
+      };
+    } else if (k === '_sendHistory') {
+      r._sendHistory = data[k] || {};
+    } else if (k === '_lastModified') {
+      r._lastModified = Number(data[k]) || 0;
+    } else {
+      const day = data[k] || {};
+      r[k] = {
+        tasks: Array.isArray(day.tasks) ? day.tasks : [],
+        notes: typeof day.notes === 'string' ? day.notes : '',
+        skippedRecurring: Array.isArray(day.skippedRecurring) ? day.skippedRecurring : []
+      };
+    }
+  }
+  if (!Array.isArray(r._recurring)) r._recurring = [];
+  if (!r._telegram) r._telegram = { token: '', chatIds: [], interval: 30, maxSends: 5 };
+  if (!Array.isArray(r._telegram.chatIds)) r._telegram.chatIds = [];
+  if (!r._sendHistory) r._sendHistory = {};
+  if (typeof r._lastModified !== 'number') r._lastModified = 0;
+  return r;
+}
+
+/* =========================================================
+   SAVE + SYNC
+   ========================================================= */
+function save() {
+  store._lastModified = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch(e) {}
+
+  if (!firebaseReady || !db) return;
+  if (syncingFromFirebase) return;
+
+  if (!connectionOnline) {
+    pendingSync = true;
+    updateSyncStatus();
+    return;
+  }
+
+  ignoreNextValueEvent = true;
+  pendingSync = false;
+  updateSyncStatus('syncing');
+  db.ref(FB_PATH).set(store).then(() => {
+    updateSyncStatus();
+  }).catch(err => {
+    console.warn('Erro ao salvar no Firebase:', err);
+    ignoreNextValueEvent = false;
+    pendingSync = true;
+    updateSyncStatus();
+  });
+}
+
+function updateSyncStatus(state) {
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  if (!dot || !txt) return;
+  dot.className = 'sync-dot';
+  if (!firebaseReady) {
+    txt.textContent = 'Local';
+  } else if (state === 'syncing') {
+    dot.classList.add('syncing');
+    txt.textContent = 'Salvando…';
+  } else if (connectionOnline) {
+    dot.classList.add('online');
+    txt.textContent = 'Sincronizado';
+  } else {
+    dot.classList.add('offline');
+    txt.textContent = pendingSync ? 'Offline (pendente)' : 'Offline';
+  }
+}
+
+function initFirebaseSync() {
+  if (!firebaseReady || !db) { updateSyncStatus(); return; }
+
+  // Indicador de conexão
+  db.ref('.info/connected').on('value', snap => {
+    connectionOnline = snap.val() === true;
+    updateSyncStatus();
+    if (connectionOnline && pendingSync) {
+      // Reenvia o que estava pendente
+      pendingSync = false;
+      ignoreNextValueEvent = true;
+      db.ref(FB_PATH).set(store).catch(() => {
+        pendingSync = true;
+        ignoreNextValueEvent = false;
+        updateSyncStatus();
+      });
+    }
+  });
+
+  // Escuta alterações remotas
+  db.ref(FB_PATH).on('value', snap => {
+    if (ignoreNextValueEvent) {
+      ignoreNextValueEvent = false;
+      return;
+    }
+    const data = snap.val();
+    if (!data) {
+      // Firebase vazio: envia local se houver dados de dias
+      const hasData = Object.keys(store).some(k => !k.startsWith('_'));
+      if (hasData && connectionOnline) {
+        ignoreNextValueEvent = true;
+        db.ref(FB_PATH).set(store).catch(() => { ignoreNextValueEvent = false; });
+      }
+      return;
+    }
+
+    const remote = normalizeStore(data);
+    const localTS = store._lastModified || 0;
+    const remoteTS = remote._lastModified || 0;
+
+    if (localTS > remoteTS) {
+      // Local mais novo → envia
+      ignoreNextValueEvent = true;
+      db.ref(FB_PATH).set(store).catch(() => { ignoreNextValueEvent = false; });
+    } else if (remoteTS > localTS) {
+      // Remoto mais novo → aplica
+      syncingFromFirebase = true;
+      store = remote;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch(e) {}
+      if (!flipping && !navigating) render(offset);
+      renderRecurringList();
+      loadTelegramForm();
+      syncingFromFirebase = false;
+    }
+  });
+}
+
+/* =========================================================
+   DATAS
+   ========================================================= */
+let offset = 0;
+function dateAt(o) { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + o); return d; }
+function keyOf(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function getDay(key) {
+  if (!store[key]) store[key] = { tasks: [], notes: '', skippedRecurring: [] };
+  if (!Array.isArray(store[key].tasks)) store[key].tasks = [];
+  if (typeof store[key].notes !== 'string') store[key].notes = '';
+  if (!Array.isArray(store[key].skippedRecurring)) store[key].skippedRecurring = [];
+  return store[key];
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* =========================================================
+   LEMBRETES FIXOS — REGRAS
+   ========================================================= */
+function applyWeekendAdjust(date, weekend) {
+  if (weekend === 'keep') return date;
+  const dow = date.getDay();
+  if (dow === 0) {
+    if (weekend === 'prev') return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 2);
+    if (weekend === 'next') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  }
+  if (dow === 6) {
+    if (weekend === 'prev') return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+    if (weekend === 'next') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 2);
+  }
+  return date;
+}
+function effectiveMonthlyDate(r, y, m) {
+  const dim = new Date(y, m + 1, 0).getDate();
+  const day = Math.min(r.day, dim);
+  return applyWeekendAdjust(new Date(y, m, day), r.weekend);
+}
+function recurringOccursOn(r, date) {
+  if (r.type === 'monthly') {
+    for (const dm of [-1, 0, 1]) {
+      const d = new Date(date.getFullYear(), date.getMonth() + dm, 1);
+      const eff = effectiveMonthlyDate(r, d.getFullYear(), d.getMonth());
+      if (eff.getFullYear() === date.getFullYear() && eff.getMonth() === date.getMonth() && eff.getDate() === date.getDate()) return true;
+    }
+    return false;
+  }
+  if (r.type === 'weekly') {
+    let effDay = r.day;
+    if (r.day === 0 || r.day === 6) {
+      if (r.weekend === 'prev') effDay = 5;
+      else if (r.weekend === 'next') effDay = 1;
+    }
+    return date.getDay() === effDay;
+  }
+  return false;
+}
+function ensureRecurringForDay(dateKey, date) {
+  const day = getDay(dateKey);
+  const presentIds = new Set(day.tasks.filter(t => t.recurringId !== undefined).map(t => t.recurringId));
+  const skipped = new Set(day.skippedRecurring);
+  for (const r of store._recurring) {
+    if (presentIds.has(r.id)) continue;
+    if (skipped.has(r.id)) continue;
+    if (recurringOccursOn(r, date)) day.tasks.push({ text: r.text, done: false, recurringId: r.id });
+  }
+  const validIds = new Set(store._recurring.map(r => r.id));
+  day.tasks = day.tasks.filter(t => {
+    if (t.recurringId === undefined) return true;
+    if (skipped.has(t.recurringId)) return false;
+    return validIds.has(t.recurringId);
+  });
+  const configOrder = new Map(store._recurring.map((r, i) => [r.id, i]));
+  day.tasks.sort((a, b) => {
+    const aRec = a.recurringId !== undefined, bRec = b.recurringId !== undefined;
+    if (aRec && bRec) return configOrder.get(a.recurringId) - configOrder.get(b.recurringId);
+    if (aRec) return -1;
+    if (bRec) return 1;
+    return 0;
+  });
+}
+
+/* =========================================================
+   TELEGRAM
+   ========================================================= */
+let lastUpdateId = 0;
+let pollActive = false;
+
+async function sendMessage(chatId, text, recurringId, dateKey) {
+  const tg = store._telegram;
+  if (!tg.token) return false;
+  const body = { chat_id: chatId, text };
+  if (recurringId !== undefined && dateKey) {
+    body.reply_markup = {
+      inline_keyboard: [[{ text: '✅ OK', callback_data: 'ok|' + recurringId + '|' + dateKey }]]
+    };
+  }
+  try {
+    const res = await fetch('https://api.telegram.org/bot' + tg.token + '/sendMessage', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    return data.ok === true;
+  } catch(e) { return false; }
+}
+async function answerCallback(id, text) {
+  const tg = store._telegram;
+  if (!tg.token) return;
+  try {
+    await fetch('https://api.telegram.org/bot' + tg.token + '/answerCallbackQuery', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callback_query_id: id, text })
+    });
+  } catch(e) {}
+}
+async function checkAndSendReminders() {
+  const tg = store._telegram;
+  if (!tg.token || !tg.chatIds.length) return;
+  const now = Date.now();
+  const today = dateAt(0);
+  const todayKey = keyOf(today);
+  ensureRecurringForDay(todayKey, today);
+  const day = getDay(todayKey);
+
+  for (const r of store._recurring) {
+    if (!recurringOccursOn(r, today)) continue;
+    const task = day.tasks.find(t => t.recurringId === r.id);
+    if (!task || task.done) continue;
+
+    const hKey = r.id + '|' + todayKey;
+    const h = store._sendHistory[hKey] || { count: 0, lastSent: 0 };
+    const maxSends = Number(tg.maxSends) === 0 ? Infinity : Number(tg.maxSends);
+    if (h.count >= maxSends) continue;
+    if (now - h.lastSent < Number(tg.interval) * 60 * 1000) continue;
+
+    let anySuccess = false;
+    for (let i = 0; i < tg.chatIds.length; i++) {
+      const ok = await sendMessage(tg.chatIds[i], '⏰ Lembrete: ' + r.text, r.id, todayKey);
+      if (ok) anySuccess = true;
+      if (i < tg.chatIds.length - 1) await new Promise(res => setTimeout(res, 200));
+    }
+    if (anySuccess) {
+      h.count++; h.lastSent = now;
+      store._sendHistory[hKey] = h;
+      save();
+    }
+  }
+}
+function markRecurringDone(dateKey, recurringId) {
+  const day = getDay(dateKey);
+  const task = day.tasks.find(t => t.recurringId === recurringId);
+  if (task) {
+    task.done = true;
+    save();
+    if (dateKey === keyOf(dateAt(offset)) && !flipping && !navigating) render(offset);
+  }
+}
+async function pollTelegram() {
+  if (!pollActive) return;
+  const tg = store._telegram;
+  if (!tg.token) { setTimeout(pollTelegram, 5000); return; }
+  try {
+    const url = 'https://api.telegram.org/bot' + tg.token + '/getUpdates?offset=' + (lastUpdateId + 1) + '&timeout=10';
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.result)) {
+      for (const u of data.result) { lastUpdateId = u.update_id; handleUpdate(u); }
+    }
+  } catch(e) {}
+  setTimeout(pollTelegram, 1000);
+}
+function handleUpdate(u) {
+  if (u.callback_query) {
+    const cq = u.callback_query;
+    const parts = String(cq.data || '').split('|');
+    if (parts[0] === 'ok') {
+      markRecurringDone(parts[2], Number(parts[1]));
+      answerCallback(cq.id, 'Marcado como OK! ✅');
+    }
+    return;
+  }
+  if (u.message && u.message.text) {
+    const chatId = u.message.chat.id;
+    const text = u.message.text.trim();
+    if (text === '/start') sendMessage(chatId, '👋 Bot da agenda ativo!');
+    else if (text === '/ping') sendMessage(chatId, '🏓 Pong!');
+    else if (text === '/chatid') sendMessage(chatId, 'Seu chat_id: ' + chatId);
+    else if (text === '/status') {
+      const today = dateAt(0); const todayKey = keyOf(today);
+      ensureRecurringForDay(todayKey, today);
+      const day = getDay(todayKey);
+      const pending = [];
+      for (const r of store._recurring) {
+        if (!recurringOccursOn(r, today)) continue;
+        const task = day.tasks.find(t => t.recurringId === r.id);
+        if (task && !task.done) pending.push(r.text);
+      }
+      sendMessage(chatId, pending.length
+        ? '⏳ Pendentes hoje:\n' + pending.map(p => '• ' + p).join('\n')
+        : '✅ Nenhum lembrete pendente hoje!');
+    }
+  }
+}
+async function initTelegramPolling() {
+  const tg = store._telegram;
+  if (!tg.token) return;
+  try {
+    const res = await fetch('https://api.telegram.org/bot' + tg.token + '/getUpdates?timeout=0');
+    const data = await res.json();
+    if (data.ok && data.result.length > 0) {
+      lastUpdateId = Math.max(...data.result.map(u => u.update_id));
+    }
+  } catch(e) {}
+  pollActive = true;
+  pollTelegram();
+}
+
+/* =========================================================
+   TEMPLATES
+   ========================================================= */
+function taskItemHTML(t, i) {
+  const rec = t.recurringId !== undefined ? ' task--recurring' : '';
+  const title = t.recurringId !== undefined ? ' title="Lembrete fixo (recorrente)"' : '';
+  return `<li class="task${t.done ? ' task--done' : ''}${rec}" data-i="${i}"${title}>
+    <button type="button" class="task__check" aria-label="Marcar como feito"></button>
+    <span class="task__text">${esc(t.text)}</span>
+    <button type="button" class="task__del" aria-label="Remover">×</button>
+  </li>`;
+}
+function leftHTML(o) {
+  const d = dateAt(o);
+  const data = getDay(keyOf(d));
+  return `
+    <div class="page__inner page__inner--left">
+      <div class="date">
+        <span class="date__num">${d.getDate()}</span>
+        <div class="date__info">
+          <span class="date__wd">${WEEKDAYS[d.getDay()]}</span>
+          <span class="date__my">${MONTHS[d.getMonth()]} de ${d.getFullYear()}</span>
         </div>
-    </div>
+      </div>
+      <div class="section-title">Lembretes</div>
+      <ul class="tasks">${data.tasks.map(taskItemHTML).join('')}</ul>
+      <form class="task-form" autocomplete="off">
+        <input type="text" maxlength="140" placeholder="Adicionar lembrete...">
+        <button type="submit" aria-label="Adicionar">+</button>
+      </form>
+    </div>`;
+}
+function rightHTML(o) {
+  const d = dateAt(o);
+  const key = keyOf(d);
+  const data = getDay(key);
+  return `
+    <div class="page__inner page__inner--right">
+      <div class="section-title">Anotações do dia</div>
+      <div class="notes" contenteditable="true" spellcheck="true" data-key="${key}">${data.notes}</div>
+    </div>`;
+}
 
-    <script>
-        // Configuração do Firebase para Realtime Database
-        const firebaseConfig = {
-            apiKey: "AIzaSyAx529m4KDCWW2Jiea38jTtRf8EhZnaAME",
-            authDomain: "manager-fuel.firebaseapp.com",
-            databaseURL: "https://manager-fuel-default-rtdb.firebaseio.com",
-            projectId: "manager-fuel",
-            storageBucket: "manager-fuel.firebasestorage.app",
-            messagingSenderId: "919016829612",
-            appId: "1:919016829612:web:773e59a5646f8814642509",
-            measurementId: "G-LWJFG2B9VT"
-        };
+/* =========================================================
+   ELEMENTOS
+   ========================================================= */
+const pageLeft  = document.getElementById('pageLeft');
+const pageRight = document.getElementById('pageRight');
+const flipEl    = document.getElementById('flip');
+const flipFront = flipEl.querySelector('.flip__face--front');
+const flipBack  = flipEl.querySelector('.flip__face--back');
+const prevBtn   = document.getElementById('prevBtn');
+const nextBtn   = document.getElementById('nextBtn');
+const todayBtn  = document.getElementById('todayBtn');
+const dayLabel  = document.getElementById('dayLabel');
+const datePicker = document.getElementById('datePicker');
 
-        // Inicializar Firebase
-        firebase.initializeApp(firebaseConfig);
-        const database = firebase.database();
+const recurringModal    = document.getElementById('recurringModal');
+const recurringList     = document.getElementById('recurringList');
+const recurringForm     = document.getElementById('recurringForm');
+const rText             = document.getElementById('rText');
+const rType             = document.getElementById('rType');
+const rMonthlyDay       = document.getElementById('rMonthlyDay');
+const rWeeklyDay        = document.getElementById('rWeeklyDay');
+const rWeekend          = document.getElementById('rWeekend');
+const openRecurringBtn  = document.getElementById('openRecurringBtn');
+const closeRecurringBtn = document.getElementById('closeRecurringModal');
 
-        // Dados da aplicação
-        let vehicles = [];
-        let refuels = [];
-        let maintenances = [];
-        let settings = {};
-        let selectedVehicleType = 'car';
-        let currentVehicle = null;
-        let editingMaintenanceId = null;
-        let isOnline = false;
-        const SYSTEM_ID = "fuelmanager_single_user";
+const telegramModal     = document.getElementById('telegramModal');
+const openTelegramBtn   = document.getElementById('openTelegramBtn');
+const closeTelegramBtn  = document.getElementById('closeTelegramModal');
+const tgForm            = document.getElementById('tgForm');
+const tgToken           = document.getElementById('tgToken');
+const tgChatIds         = document.getElementById('tgChatIds');
+const tgInterval        = document.getElementById('tgInterval');
+const tgMaxSends        = document.getElementById('tgMaxSends');
+const tgTestBtn         = document.getElementById('tgTestBtn');
+const tgClearHistoryBtn = document.getElementById('tgClearHistoryBtn');
+const tgStatus          = document.getElementById('tgStatus');
 
-        // Inicialização quando o DOM estiver carregado
-        document.addEventListener('DOMContentLoaded', async function() {
-            await initApp();
-        });
-        
-        // Inicializar aplicativo
-        async function initApp() {
-            try {
-                console.log('🚀 Iniciando FuelManager...');
-                
-                // Configurar data atual
-                const today = new Date();
-                const formattedDate = today.toISOString().substr(0, 10);
-                document.getElementById('refuelDate').value = formattedDate;
-                document.getElementById('maintenanceDate').value = formattedDate;
-                
-                // Monitorar estado da conexão
-                monitorConnection();
-                
-                // Carregar dados diretamente (sem login)
-                await loadAllData();
-                
-                // Atualizar estatísticas
-                updateStatistics();
-                
-                // Inicializar gráficos se houver veículos
-                if (vehicles.length > 0) {
-                    initCharts();
-                    selectVehicle(vehicles[0].id);
-                } else {
-                    updateDashboard();
-                }
-                
-                showNotification('Bem-vindo ao FuelManager!');
-                
-            } catch (error) {
-                console.error('Erro na inicialização:', error);
-                showNotification('Erro ao inicializar o sistema.');
-            }
-        }
-        
-        // Monitorar estado da conexão
-        function monitorConnection() {
-            const connectedRef = database.ref(".info/connected");
-            
-            connectedRef.on("value", (snap) => {
-                const connectionStatus = document.getElementById('connectionStatus');
-                if (snap.val() === true) {
-                    console.log("✅ Conectado ao Firebase");
-                    isOnline = true;
-                    connectionStatus.className = "connection-status connection-online";
-                    connectionStatus.innerHTML = '<i class="fas fa-wifi"></i><span>ONLINE</span>';
-                    
-                    // Sincronizar dados
-                    syncLocalDataWithFirebase();
-                } else {
-                    console.log("❌ Desconectado do Firebase");
-                    isOnline = false;
-                    connectionStatus.className = "connection-status connection-offline";
-                    connectionStatus.innerHTML = '<i class="fas fa-wifi-slash"></i><span>OFFLINE</span>';
-                }
-            });
-        }
-        
-        // Sincronizar dados locais com Firebase
-        async function syncLocalDataWithFirebase() {
-            try {
-                console.log('🔄 Sincronizando dados com Firebase...');
-                
-                // Salvar configurações
-                if (Object.keys(settings).length > 0) {
-                    await database.ref(`${SYSTEM_ID}/settings`).set(settings);
-                }
-                
-                // Salvar veículos
-                for (const vehicle of vehicles) {
-                    await database.ref(`${SYSTEM_ID}/vehicles/${vehicle.id}`).set(vehicle);
-                }
-                
-                // Salvar abastecimentos
-                for (const refuel of refuels) {
-                    await database.ref(`${SYSTEM_ID}/refuels/${refuel.id}`).set(refuel);
-                }
-                
-                // Salvar manutenções
-                for (const maintenance of maintenances) {
-                    await database.ref(`${SYSTEM_ID}/maintenances/${maintenance.id}`).set(maintenance);
-                }
-                
-                console.log('✅ Dados sincronizados com Firebase');
-            } catch (error) {
-                console.error('❌ Erro ao sincronizar dados:', error);
-            }
-        }
-        
-        // Carregar todos os dados do Firebase
-        async function loadAllData() {
-            try {
-                console.log('📥 Carregando dados do Firebase...');
-                
-                // Primeiro, tentar carregar do Firebase
-                if (isOnline) {
-                    // Carregar configurações
-                    const settingsSnapshot = await database.ref(`${SYSTEM_ID}/settings`).once('value');
-                    if (settingsSnapshot.exists()) {
-                        settings = settingsSnapshot.val();
-                        localStorage.setItem('fuelmanager_settings', JSON.stringify(settings));
-                    } else {
-                        settings = JSON.parse(localStorage.getItem('fuelmanager_settings')) || {
-                            notifications: true,
-                            defaultFuelType: 'Gasolina',
-                            fuelPrice: 5.89
-                        };
-                    }
-                    
-                    // Carregar veículos
-                    const vehiclesSnapshot = await database.ref(`${SYSTEM_ID}/vehicles`).once('value');
-                    if (vehiclesSnapshot.exists()) {
-                        const data = vehiclesSnapshot.val();
-                        vehicles = Object.keys(data).map(key => ({
-                            id: key,
-                            ...data[key]
-                        }));
-                        localStorage.setItem('vehicles', JSON.stringify(vehicles));
-                    } else {
-                        vehicles = JSON.parse(localStorage.getItem('vehicles')) || [];
-                    }
-                    
-                    // Carregar abastecimentos
-                    const refuelsSnapshot = await database.ref(`${SYSTEM_ID}/refuels`).once('value');
-                    if (refuelsSnapshot.exists()) {
-                        const data = refuelsSnapshot.val();
-                        refuels = Object.keys(data).map(key => ({
-                            id: key,
-                            ...data[key]
-                        }));
-                        localStorage.setItem('refuels', JSON.stringify(refuels));
-                    } else {
-                        refuels = JSON.parse(localStorage.getItem('refuels')) || [];
-                    }
-                    
-                    // Carregar manutenções
-                    const maintenancesSnapshot = await database.ref(`${SYSTEM_ID}/maintenances`).once('value');
-                    if (maintenancesSnapshot.exists()) {
-                        const data = maintenancesSnapshot.val();
-                        maintenances = Object.keys(data).map(key => ({
-                            id: key,
-                            ...data[key]
-                        }));
-                        localStorage.setItem('maintenances', JSON.stringify(maintenances));
-                    } else {
-                        maintenances = JSON.parse(localStorage.getItem('maintenances')) || [];
-                    }
-                } else {
-                    // Se offline, carregar do localStorage
-                    loadFromLocalStorage();
-                }
-                
-                updateUI();
-                console.log('✅ Dados carregados');
-                
-            } catch (error) {
-                console.error('❌ Erro ao carregar dados:', error);
-                loadFromLocalStorage();
-            }
-        }
-        
-        // Carregar do localStorage (fallback)
-        function loadFromLocalStorage() {
-            vehicles = JSON.parse(localStorage.getItem('vehicles')) || [];
-            refuels = JSON.parse(localStorage.getItem('refuels')) || [];
-            maintenances = JSON.parse(localStorage.getItem('maintenances')) || [];
-            settings = JSON.parse(localStorage.getItem('fuelmanager_settings')) || {
-                notifications: true,
-                defaultFuelType: 'Gasolina',
-                fuelPrice: 5.89
-            };
-            
-            updateUI();
-        }
-        
-        // Atualizar interface do usuário
-        function updateUI() {
-            loadVehicles();
-            loadRefuels();
-            loadMaintenances();
-            
-            // Atualizar configurações na interface
-            if (settings) {
-                document.getElementById('notificationSettings').value = settings.notifications;
-                document.getElementById('defaultFuelType').value = settings.defaultFuelType || 'Gasolina';
-                document.getElementById('refuelPrice').value = settings.fuelPrice || 5.89;
-                document.getElementById('currentFuelPrice').textContent = `R$ ${(settings.fuelPrice || 5.89).toFixed(2)}/L`;
-            }
-        }
-        
-        // FUNÇÕES PRINCIPAIS DO APLICATIVO
-        
-        // Carregar configurações
-        async function loadSettings() {
-            try {
-                if (settings) {
-                    document.getElementById('notificationSettings').value = settings.notifications;
-                    document.getElementById('defaultFuelType').value = settings.defaultFuelType || 'Gasolina';
-                    document.getElementById('refuelPrice').value = settings.fuelPrice || 5.89;
-                    document.getElementById('currentFuelPrice').textContent = `R$ ${(settings.fuelPrice || 5.89).toFixed(2)}/L`;
-                }
-            } catch (error) {
-                console.error('Erro ao carregar configurações:', error);
-            }
-        }
-        
-        // Função para salvar configurações
-        async function saveSettings() {
-            try {
-                settings.notifications = document.getElementById('notificationSettings').value === 'true';
-                settings.defaultFuelType = document.getElementById('defaultFuelType').value;
-                
-                // Salvar localmente
-                localStorage.setItem('fuelmanager_settings', JSON.stringify(settings));
-                
-                // Salvar no Firebase se estiver online
-                if (isOnline) {
-                    await database.ref(`${SYSTEM_ID}/settings`).set(settings);
-                }
-                
-                closeModal('settingsModal');
-                showNotification('Configurações salvas com sucesso!');
-            } catch (error) {
-                console.error('Erro ao salvar configurações:', error);
-                showNotification('Erro ao salvar configurações.');
-            }
-        }
-        
-        // Função para limpar todos os dados
-        async function clearAllData() {
-            if (!confirm('Tem certeza que deseja apagar TODOS os dados? Esta ação não pode ser desfeita.')) {
-                return;
-            }
-            
-            try {
-                vehicles = [];
-                refuels = [];
-                maintenances = [];
-                currentVehicle = null;
-                
-                // Limpar localStorage
-                localStorage.removeItem('vehicles');
-                localStorage.removeItem('refuels');
-                localStorage.removeItem('maintenances');
-                localStorage.removeItem('fuelmanager_settings');
-                
-                // Limpar Firebase se estiver online
-                if (isOnline) {
-                    await database.ref(`${SYSTEM_ID}`).remove();
-                }
-                
-                // Atualizar interface
-                loadVehicles();
-                loadRefuels();
-                loadMaintenances();
-                updateDashboard();
-                updateStatistics();
-                
-                showNotification('Todos os dados foram removidos.');
-                closeModal('settingsModal');
-            } catch (error) {
-                console.error('Erro ao limpar dados:', error);
-                showNotification('Erro ao limpar dados.');
-            }
-        }
-        
-        // Função para carregar veículos (da memória)
-        function loadVehicles() {
-            const vehiclesList = document.getElementById('vehiclesList');
-            const refuelVehicleSelect = document.getElementById('refuelVehicle');
-            const maintenanceVehicleSelect = document.getElementById('maintenanceVehicle');
-            
-            vehiclesList.innerHTML = '';
-            refuelVehicleSelect.innerHTML = '<option value="">Selecione um veículo</option>';
-            maintenanceVehicleSelect.innerHTML = '<option value="">Selecione um veículo</option>';
-            
-            if (vehicles.length === 0) {
-                vehiclesList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-car"></i>
-                        <h3>Nenhum veículo cadastrado</h3>
-                        <p>Adicione seu primeiro veículo para começar</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            vehicles.forEach(vehicle => {
-                const vehicleElement = document.createElement('div');
-                vehicleElement.className = 'vehicle-info';
-                vehicleElement.style.cursor = 'pointer';
-                vehicleElement.style.marginBottom = '15px';
-                vehicleElement.onclick = () => selectVehicle(vehicle.id);
-                
-                const iconClass = vehicle.type === 'car' ? 'car' : 
-                                 vehicle.type === 'motorcycle' ? 'motorcycle' : 'truck';
-                
-                vehicleElement.innerHTML = `
-                    <div class="vehicle-icon">
-                        <i class="fas fa-${iconClass}"></i>
-                    </div>
-                    <div class="vehicle-details">
-                        <h3>${vehicle.model}</h3>
-                        <p>${vehicle.plate} • ${vehicle.year}</p>
-                    </div>
-                    <div class="delete-btn" onclick="event.stopPropagation(); deleteVehicle('${vehicle.id}')">
-                        <i class="fas fa-trash"></i>
-                    </div>
-                `;
-                
-                vehiclesList.appendChild(vehicleElement);
-                
-                const option1 = document.createElement('option');
-                option1.value = vehicle.id;
-                option1.textContent = `${vehicle.model} (${vehicle.plate})`;
-                refuelVehicleSelect.appendChild(option1);
-                
-                const option2 = document.createElement('option');
-                option2.value = vehicle.id;
-                option2.textContent = `${vehicle.model} (${vehicle.plate})`;
-                maintenanceVehicleSelect.appendChild(option2);
-            });
-        }
-        
-        // Função para carregar abastecimentos (da memória)
-        function loadRefuels() {
-            const refuelHistoryList = document.getElementById('refuelHistoryList');
-            refuelHistoryList.innerHTML = '';
-            
-            if (refuels.length === 0) {
-                refuelHistoryList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-history"></i>
-                        <p>Nenhum abastecimento registrado</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            const recentRefuels = [...refuels].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
-            
-            recentRefuels.forEach(refuel => {
-                const vehicle = vehicles.find(v => v.id === refuel.vehicleId);
-                const vehicleName = vehicle ? `${vehicle.model} (${vehicle.plate})` : 'Veículo não encontrado';
-                
-                const refuelElement = document.createElement('div');
-                refuelElement.className = 'list-item';
-                
-                refuelElement.innerHTML = `
-                    <div>
-                        <div class="item-title">${vehicleName}</div>
-                        <div class="item-details">${formatDate(refuel.date)} • ${refuel.station || 'Posto não informado'}</div>
-                    </div>
-                    <div class="item-value">R$ ${refuel.amount.toFixed(2)}</div>
-                `;
-                
-                refuelHistoryList.appendChild(refuelElement);
-            });
-        }
-        
-        // Função para carregar manutenções (da memória)
-        function loadMaintenances() {
-            const maintenanceHistoryList = document.getElementById('maintenanceHistoryList');
-            const maintenanceUpcomingList = document.getElementById('maintenanceUpcomingList');
-            const dashboardUpcomingList = document.getElementById('upcomingMaintenanceList');
-            
-            maintenanceHistoryList.innerHTML = '';
-            maintenanceUpcomingList.innerHTML = '';
-            dashboardUpcomingList.innerHTML = '';
-            
-            if (maintenances.length === 0) {
-                maintenanceHistoryList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-tools"></i>
-                        <p>Nenhuma manutenção registrada</p>
-                    </div>
-                `;
-                maintenanceUpcomingList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-calendar-check"></i>
-                        <p>Nenhuma manutenção agendada</p>
-                    </div>
-                `;
-                dashboardUpcomingList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-tools"></i>
-                        <p>Nenhuma manutenção agendada</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            const completedMaintenances = [];
-            const upcomingMaintenances = [];
-            const overdueMaintenances = [];
-            
-            maintenances.forEach(maintenance => {
-                const vehicle = vehicles.find(v => v.id === maintenance.vehicleId);
-                if (!vehicle) return;
-                
-                if (maintenance.completed) {
-                    completedMaintenances.push({...maintenance, vehicle});
-                } else {
-                    const nextKm = maintenance.lastKm + maintenance.repeatKm;
-                    const isOverdue = vehicle.km >= nextKm;
-                    
-                    if (isOverdue) {
-                        overdueMaintenances.push({...maintenance, vehicle, nextKm});
-                    } else {
-                        upcomingMaintenances.push({...maintenance, vehicle, nextKm});
-                    }
-                }
-            });
-            
-            upcomingMaintenances.sort((a, b) => a.nextKm - b.nextKm);
-            overdueMaintenances.sort((a, b) => a.nextKm - b.nextKm);
-            
-            displayUpcomingMaintenances(dashboardUpcomingList, [...overdueMaintenances, ...upcomingMaintenances]);
-            
-            if (completedMaintenances.length === 0) {
-                maintenanceHistoryList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-tools"></i>
-                        <p>Nenhuma manutenção concluída</p>
-                    </div>
-                `;
-            } else {
-                completedMaintenances.slice(0, 5).forEach(maintenance => {
-                    const element = createMaintenanceElement(maintenance, true);
-                    maintenanceHistoryList.appendChild(element);
-                });
-            }
-            
-            if (upcomingMaintenances.length === 0 && overdueMaintenances.length === 0) {
-                maintenanceUpcomingList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-calendar-check"></i>
-                        <p>Nenhuma manutenção agendada</p>
-                    </div>
-                `;
-            } else {
-                overdueMaintenances.forEach(maintenance => {
-                    const element = createMaintenanceElement(maintenance, false);
-                    maintenanceUpcomingList.appendChild(element);
-                });
-                
-                upcomingMaintenances.forEach(maintenance => {
-                    const element = createMaintenanceElement(maintenance, false);
-                    maintenanceUpcomingList.appendChild(element);
-                });
-            }
-        }
-        
-        // Função para criar elemento de manutenção
-        function createMaintenanceElement(maintenance, isCompleted) {
-            const element = document.createElement('div');
-            element.className = 'list-item maintenance-item';
-            element.onclick = () => editMaintenance(maintenance.id);
-            
-            const status = isCompleted ? 'completed' : 
-                          (maintenance.nextKm && maintenance.vehicle.km >= maintenance.nextKm) ? 'overdue' : 'pending';
-            
-            const statusText = isCompleted ? 'Concluída' : 
-                             (maintenance.nextKm && maintenance.vehicle.km >= maintenance.nextKm) ? 'Vencida' : 'Pendente';
-            
-            const statusClass = isCompleted ? 'status-completed' : 
-                              (maintenance.nextKm && maintenance.vehicle.km >= maintenance.nextKm) ? 'status-overdue' : 'status-pending';
-            
-            const kmInfo = isCompleted ? 
-                `Feita em: ${maintenance.lastKm.toLocaleString('pt-BR')} km` :
-                `Próxima em: ${maintenance.nextKm.toLocaleString('pt-BR')} km (faltam ${(maintenance.nextKm - maintenance.vehicle.km).toLocaleString('pt-BR')} km)`;
-            
-            element.innerHTML = `
-                <div style="flex: 1;">
-                    <div class="item-title">${maintenance.name}
-                        <span class="maintenance-status ${statusClass}">${statusText}</span>
-                    </div>
-                    <div class="maintenance-details">${maintenance.description || 'Sem descrição'}</div>
-                    <div class="maintenance-details">Veículo: ${maintenance.vehicle.model} (${maintenance.vehicle.plate})</div>
-                    <div class="maintenance-km">${kmInfo}</div>
-                </div>
-            `;
-            
-            return element;
-        }
-        
-        // Função para exibir manutenções pendentes na dashboard
-        function displayUpcomingMaintenances(container, maintenances) {
-            if (maintenances.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-tools"></i>
-                        <p>Nenhuma manutenção agendada</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            const limitedMaintenances = maintenances.slice(0, 3);
-            
-            limitedMaintenances.forEach(maintenance => {
-                const element = document.createElement('div');
-                element.className = 'list-item';
-                element.onclick = () => {
-                    selectVehicle(maintenance.vehicleId);
-                    showTab('manutencoes');
-                };
-                
-                const isOverdue = maintenance.vehicle.km >= maintenance.nextKm;
-                const statusClass = isOverdue ? 'status-overdue' : 'status-pending';
-                const statusText = isOverdue ? 'VENCIDA' : 'PENDENTE';
-                const kmLeft = maintenance.nextKm - maintenance.vehicle.km;
-                
-                element.innerHTML = `
-                    <div>
-                        <div class="item-title">${maintenance.name}
-                            <span class="maintenance-status ${statusClass}">${statusText}</span>
-                        </div>
-                        <div class="item-details">${maintenance.vehicle.model}</div>
-                    </div>
-                    <div style="text-align: right;">
-                        <div class="item-value">${maintenance.nextKm.toLocaleString('pt-BR')} km</div>
-                        <div class="item-details">${kmLeft > 0 ? `Faltam ${kmLeft.toLocaleString('pt-BR')} km` : 'Vencida!'}</div>
-                    </div>
-                `;
-                
-                container.appendChild(element);
-            });
-        }
-        
-        // Função para adicionar veículo
-        async function addVehicle() {
-            try {
-                const model = document.getElementById('vehicleModel').value;
-                const plate = document.getElementById('vehiclePlate').value;
-                const year = document.getElementById('vehicleYear').value;
-                const km = document.getElementById('vehicleKm').value;
-                const tankCapacity = document.getElementById('vehicleTankCapacity').value;
-                
-                if (!model || !plate || !year || !km || !tankCapacity) {
-                    showNotification('Por favor, preencha todos os campos.');
-                    return;
-                }
-                
-                const newVehicle = {
-                    id: generateId(),
-                    type: selectedVehicleType,
-                    model: model,
-                    plate: plate.toUpperCase(),
-                    year: year,
-                    km: parseInt(km),
-                    tankCapacity: parseInt(tankCapacity),
-                    tankLevel: 100
-                };
-                
-                // Adicionar localmente
-                vehicles.push(newVehicle);
-                localStorage.setItem('vehicles', JSON.stringify(vehicles));
-                
-                // Salvar no Firebase se estiver online
-                if (isOnline) {
-                    await saveVehicleToDatabase(newVehicle);
-                }
-                
-                // Atualizar interface
-                loadVehicles();
-                selectVehicle(newVehicle.id);
-                closeModal('addVehicleModal');
-                showNotification('Veículo adicionado com sucesso!');
-            } catch (error) {
-                console.error('Erro ao adicionar veículo:', error);
-                showNotification('Erro ao adicionar veículo.');
-            }
-        }
-        
-        // Função para excluir veículo
-        async function deleteVehicle(vehicleId) {
-            if (!confirm('Tem certeza que deseja excluir este veículo? Todos os abastecimentos e manutenções relacionados também serão excluídos.')) {
-                return;
-            }
-            
-            try {
-                // Remover localmente
-                vehicles = vehicles.filter(v => v.id !== vehicleId);
-                refuels = refuels.filter(r => r.vehicleId !== vehicleId);
-                maintenances = maintenances.filter(m => m.vehicleId !== vehicleId);
-                
-                // Salvar localmente
-                localStorage.setItem('vehicles', JSON.stringify(vehicles));
-                localStorage.setItem('refuels', JSON.stringify(refuels));
-                localStorage.setItem('maintenances', JSON.stringify(maintenances));
-                
-                // Remover do Firebase se estiver online
-                if (isOnline) {
-                    await database.ref(`${SYSTEM_ID}/vehicles/${vehicleId}`).remove();
-                    
-                    // Remover abastecimentos relacionados
-                    const refuelsSnapshot = await database.ref(`${SYSTEM_ID}/refuels`).once('value');
-                    if (refuelsSnapshot.exists()) {
-                        const refuelsData = refuelsSnapshot.val();
-                        Object.keys(refuelsData).forEach(key => {
-                            if (refuelsData[key].vehicleId === vehicleId) {
-                                database.ref(`${SYSTEM_ID}/refuels/${key}`).remove();
-                            }
-                        });
-                    }
-                    
-                    // Remover manutenções relacionadas
-                    const maintenancesSnapshot = await database.ref(`${SYSTEM_ID}/maintenances`).once('value');
-                    if (maintenancesSnapshot.exists()) {
-                        const maintenancesData = maintenancesSnapshot.val();
-                        Object.keys(maintenancesData).forEach(key => {
-                            if (maintenancesData[key].vehicleId === vehicleId) {
-                                database.ref(`${SYSTEM_ID}/maintenances/${key}`).remove();
-                            }
-                        });
-                    }
-                }
-                
-                // Atualizar interface
-                loadVehicles();
-                loadRefuels();
-                loadMaintenances();
-                updateStatistics();
-                
-                if (currentVehicle && currentVehicle.id === vehicleId) {
-                    currentVehicle = vehicles.length > 0 ? vehicles[0] : null;
-                    updateDashboard();
-                }
-                
-                showNotification('Veículo excluído com sucesso!');
-            } catch (error) {
-                console.error('Erro ao excluir veículo:', error);
-                showNotification('Erro ao excluir veículo.');
-            }
-        }
-        
-        // Função para salvar veículo no Firebase
-        async function saveVehicleToDatabase(vehicle) {
-            try {
-                await database.ref(`${SYSTEM_ID}/vehicles/${vehicle.id}`).set({
-                    ...vehicle,
-                    lastUpdated: Date.now()
-                });
-                return true;
-            } catch (error) {
-                console.error('Erro ao salvar veículo:', error);
-                return false;
-            }
-        }
-        
-        // Função para selecionar veículo
-        function selectVehicle(vehicleId) {
-            currentVehicle = vehicles.find(v => v.id === vehicleId);
-            updateDashboard();
-        }
-        
-        // Função para calcular a eficiência do veículo (km/L)
-        function calculateEfficiency(vehicleId) {
-            try {
-                const vehicleRefuels = refuels.filter(r => r.vehicleId === vehicleId)
-                                             .sort((a, b) => new Date(a.date) - new Date(b.date));
-                
-                if (vehicleRefuels.length < 2) {
-                    return null;
-                }
-                
-                let totalKm = 0;
-                let totalLiters = 0;
-                
-                for (let i = 1; i < vehicleRefuels.length; i++) {
-                    const currentRefuel = vehicleRefuels[i];
-                    const previousRefuel = vehicleRefuels[i - 1];
-                    
-                    if (previousRefuel.fullTank) {
-                        const kmDriven = currentRefuel.km - previousRefuel.km;
-                        const litersUsed = currentRefuel.liters;
-                        
-                        if (kmDriven > 0 && litersUsed > 0 && kmDriven < 5000) {
-                            totalKm += kmDriven;
-                            totalLiters += litersUsed;
-                        }
-                    }
-                }
-                
-                if (totalLiters <= 0) return null;
-                
-                return totalKm / totalLiters;
-            } catch (error) {
-                console.error('Erro ao calcular eficiência:', error);
-                return null;
-            }
-        }
-        
-        // Função para atualizar dashboard
-        function updateDashboard() {
-            try {
-                if (!currentVehicle) {
-                    document.getElementById('currentVehicleName').textContent = 'Selecione um veículo';
-                    document.getElementById('currentVehicleDetails').textContent = 'Nenhum veículo cadastrado';
-                    document.getElementById('currentEfficiency').textContent = '--';
-                    document.getElementById('currentKm').textContent = '--';
-                    document.getElementById('currentTankLevel').textContent = '--%';
-                    document.getElementById('currentTankFill').style.width = '0%';
-                    document.getElementById('autonomyInfo').textContent = 'Autonomia: -- km';
-                    document.getElementById('lastRefuelItem').innerHTML = `
-                        <div>
-                            <div class="item-title">Nenhum abastecimento</div>
-                            <div class="item-details">Registre seu primeiro abastecimento</div>
-                        </div>
-                        <div class="item-value">--</div>
-                    `;
-                    return;
-                }
-                
-                const iconClass = currentVehicle.type === 'car' ? 'car' : 
-                                 currentVehicle.type === 'motorcycle' ? 'motorcycle' : 'truck';
-                
-                document.getElementById('currentVehicleIcon').innerHTML = `<i class="fas fa-${iconClass}"></i>`;
-                document.getElementById('currentVehicleName').textContent = currentVehicle.model;
-                document.getElementById('currentVehicleDetails').textContent = `${currentVehicle.plate} • ${currentVehicle.year}`;
-                document.getElementById('currentKm').textContent = currentVehicle.km.toLocaleString('pt-BR');
-                
-                const efficiency = calculateEfficiency(currentVehicle.id);
-                
-                if (efficiency) {
-                    document.getElementById('currentEfficiency').textContent = efficiency.toFixed(1);
-                    
-                    const remainingLiters = (currentVehicle.tankLevel / 100) * currentVehicle.tankCapacity;
-                    const autonomy = remainingLiters * efficiency;
-                    document.getElementById('autonomyInfo').textContent = `Autonomia: ${autonomy.toFixed(0)} km`;
-                    
-                    updateConsumptionComparison(currentVehicle.id, efficiency);
-                } else {
-                    document.getElementById('currentEfficiency').textContent = '--';
-                    document.getElementById('autonomyInfo').textContent = 'Autonomia: -- km';
-                    document.getElementById('consumptionComparison').innerHTML = `
-                        <span class="comparison-label">Vs. último mês</span>
-                        <span class="comparison-value">--</span>
-                    `;
-                }
-                
-                document.getElementById('currentTankLevel').textContent = `${currentVehicle.tankLevel}%`;
-                document.getElementById('currentTankFill').style.width = `${currentVehicle.tankLevel}%`;
-                
-                if (currentVehicle.tankLevel < 20) {
-                    document.getElementById('currentTankFill').style.background = 'linear-gradient(to right, var(--danger), #d90429)';
-                } else if (currentVehicle.tankLevel < 40) {
-                    document.getElementById('currentTankFill').style.background = 'linear-gradient(to right, var(--warning), #f72585)';
-                } else {
-                    document.getElementById('currentTankFill').style.background = 'linear-gradient(to right, var(--primary), var(--secondary))';
-                }
-                
-                const lastRefuel = refuels.filter(r => r.vehicleId === currentVehicle.id)
-                                         .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-                
-                if (lastRefuel) {
-                    document.getElementById('lastRefuelItem').innerHTML = `
-                        <div>
-                            <div class="item-title">${formatDate(lastRefuel.date)}</div>
-                            <div class="item-details">${lastRefuel.station || 'Posto não informado'} • ${lastRefuel.liters.toFixed(1)} L</div>
-                        </div>
-                        <div class="item-value">R$ ${lastRefuel.amount.toFixed(2)}</div>
-                    `;
-                } else {
-                    document.getElementById('lastRefuelItem').innerHTML = `
-                        <div>
-                            <div class="item-title">Nenhum abastecimento</div>
-                            <div class="item-details">Registre seu primeiro abastecimento</div>
-                        </div>
-                        <div class="item-value">--</div>
-                    `;
-                }
-                
-                initCharts();
-                loadMaintenances();
-            } catch (error) {
-                console.error('Erro ao atualizar dashboard:', error);
-            }
-        }
-        
-        // Função para atualizar comparação de consumo
-        function updateConsumptionComparison(vehicleId, currentEfficiency) {
-            try {
-                const now = new Date();
-                const currentMonth = now.getMonth();
-                const currentYear = now.getFullYear();
-                
-                let lastMonth = currentMonth - 1;
-                let lastYear = currentYear;
-                if (lastMonth < 0) {
-                    lastMonth = 11;
-                    lastYear = currentYear - 1;
-                }
-                
-                const lastMonthRefuels = refuels.filter(refuel => {
-                    const refuelDate = new Date(refuel.date);
-                    return refuelDate.getMonth() === lastMonth && 
-                           refuelDate.getFullYear() === lastYear &&
-                           refuel.vehicleId === vehicleId;
-                });
-                
-                let lastMonthEfficiency = null;
-                if (lastMonthRefuels.length >= 2) {
-                    lastMonthRefuels.sort((a, b) => new Date(a.date) - new Date(b.date));
-                    let totalKm = 0;
-                    let totalLiters = 0;
-                    
-                    for (let i = 1; i < lastMonthRefuels.length; i++) {
-                        if (lastMonthRefuels[i-1].fullTank) {
-                            const km = lastMonthRefuels[i].km - lastMonthRefuels[i-1].km;
-                            const liters = lastMonthRefuels[i].liters;
-                            if (km > 0 && liters > 0) {
-                                totalKm += km;
-                                totalLiters += liters;
-                            }
-                        }
-                    }
-                    
-                    if (totalLiters > 0) {
-                        lastMonthEfficiency = totalKm / totalLiters;
-                    }
-                }
-                
-                const comparisonElement = document.getElementById('consumptionComparison');
-                if (lastMonthEfficiency && currentEfficiency) {
-                    const difference = currentEfficiency - lastMonthEfficiency;
-                    const percentage = (difference / lastMonthEfficiency) * 100;
-                    
-                    comparisonElement.innerHTML = `
-                        <span class="comparison-label">Vs. último mês</span>
-                        <span class="comparison-value ${difference >= 0 ? 'positive' : 'negative'}">
-                            ${difference >= 0 ? '+' : ''}${percentage.toFixed(1)}%
-                        </span>
-                    `;
-                } else {
-                    comparisonElement.innerHTML = `
-                        <span class="comparison-label">Vs. último mês</span>
-                        <span class="comparison-value">--</span>
-                    `;
-                }
-            } catch (error) {
-                console.error('Erro ao calcular comparação:', error);
-            }
-        }
-        
-        // Função para adicionar abastecimento
-        async function addRefuel() {
-            try {
-                const vehicleId = document.getElementById('refuelVehicle').value;
-                const date = document.getElementById('refuelDate').value;
-                const station = document.getElementById('refuelStation').value;
-                const price = parseFloat(document.getElementById('refuelPrice').value);
-                const amount = parseFloat(document.getElementById('refuelAmount').value);
-                const liters = parseFloat(document.getElementById('refuelLiters').value);
-                const km = parseInt(document.getElementById('refuelKm').value);
-                const fullTank = document.getElementById('refuelFullTank').value === 'true';
-                
-                if (!vehicleId || !date || !price || !amount || !liters || !km) {
-                    showNotification('Por favor, preencha todos os campos obrigatórios.');
-                    return;
-                }
-                
-                const vehicle = vehicles.find(v => v.id === vehicleId);
-                if (!vehicle) {
-                    showNotification('Veículo não encontrado.');
-                    return;
-                }
-                
-                if (km <= vehicle.km) {
-                    showNotification('A quilometragem deve ser maior que a atual do veículo.');
-                    return;
-                }
-                
-                const newRefuel = {
-                    id: generateId(),
-                    vehicleId: vehicleId,
-                    date: date,
-                    station: station,
-                    price: price,
-                    amount: amount,
-                    liters: liters,
-                    km: km,
-                    fullTank: fullTank
-                };
-                
-                // Adicionar localmente
-                refuels.push(newRefuel);
-                localStorage.setItem('refuels', JSON.stringify(refuels));
-                
-                // Atualizar veículo localmente
-                vehicle.km = km;
-                if (fullTank) {
-                    vehicle.tankLevel = 100;
-                } else {
-                    const litersToAdd = liters;
-                    const tankCapacity = vehicle.tankCapacity;
-                    const currentLiters = (vehicle.tankLevel / 100) * tankCapacity;
-                    const newLiters = Math.min(currentLiters + litersToAdd, tankCapacity);
-                    vehicle.tankLevel = Math.round((newLiters / tankCapacity) * 100);
-                }
-                localStorage.setItem('vehicles', JSON.stringify(vehicles));
-                
-                // Salvar no Firebase se estiver online
-                if (isOnline) {
-                    await saveRefuelToDatabase(newRefuel);
-                    await saveVehicleToDatabase(vehicle);
-                }
-                
-                // Atualizar interface
-                if (currentVehicle && currentVehicle.id === vehicleId) {
-                    updateDashboard();
-                }
-                loadRefuels();
-                updateStatistics();
-                
-                // Limpar campos
-                document.getElementById('refuelStation').value = '';
-                document.getElementById('refuelAmount').value = '';
-                document.getElementById('refuelLiters').value = '';
-                document.getElementById('refuelKm').value = '';
-                document.getElementById('refuelFullTank').value = 'true';
-                
-                showNotification('Abastecimento registrado com sucesso!');
-            } catch (error) {
-                console.error('Erro ao adicionar abastecimento:', error);
-                showNotification('Erro ao registrar abastecimento.');
-            }
-        }
-        
-        // Função para salvar abastecimento no Firebase
-        async function saveRefuelToDatabase(refuel) {
-            try {
-                await database.ref(`${SYSTEM_ID}/refuels/${refuel.id}`).set({
-                    ...refuel,
-                    lastUpdated: Date.now()
-                });
-                return true;
-            } catch (error) {
-                console.error('Erro ao salvar abastecimento:', error);
-                return false;
-            }
-        }
-        
-        // Função para adicionar manutenção
-        async function addMaintenance() {
-            try {
-                const vehicleId = document.getElementById('maintenanceVehicle').value;
-                const name = document.getElementById('maintenanceName').value;
-                const description = document.getElementById('maintenanceDescription').value;
-                const date = document.getElementById('maintenanceDate').value;
-                const km = parseInt(document.getElementById('maintenanceKm').value);
-                const repeatKm = parseInt(document.getElementById('maintenanceRepeatKm').value);
-                const completed = document.getElementById('maintenanceCompleted').checked;
-                
-                if (!vehicleId || !name || !date || !km || !repeatKm) {
-                    showNotification('Por favor, preencha todos os campos obrigatórios.');
-                    return;
-                }
-                
-                const vehicle = vehicles.find(v => v.id === vehicleId);
-                if (!vehicle) {
-                    showNotification('Veículo não encontrado.');
-                    return;
-                }
-                
-                const newMaintenance = {
-                    id: generateId(),
-                    vehicleId: vehicleId,
-                    name: name,
-                    description: description,
-                    date: date,
-                    lastKm: km,
-                    repeatKm: repeatKm,
-                    completed: completed
-                };
-                
-                // Adicionar localmente
-                maintenances.push(newMaintenance);
-                localStorage.setItem('maintenances', JSON.stringify(maintenances));
-                
-                // Salvar no Firebase se estiver online
-                if (isOnline) {
-                    await saveMaintenanceToDatabase(newMaintenance);
-                }
-                
-                // Limpar campos
-                document.getElementById('maintenanceName').value = '';
-                document.getElementById('maintenanceDescription').value = '';
-                document.getElementById('maintenanceKm').value = '';
-                document.getElementById('maintenanceRepeatKm').value = '';
-                document.getElementById('maintenanceCompleted').checked = false;
-                
-                // Atualizar interface
-                loadMaintenances();
-                if (currentVehicle && currentVehicle.id === vehicleId) {
-                    updateDashboard();
-                }
-                
-                showNotification('Manutenção registrada com sucesso!');
-            } catch (error) {
-                console.error('Erro ao adicionar manutenção:', error);
-                showNotification('Erro ao registrar manutenção.');
-            }
-        }
-        
-        // Função para salvar manutenção no Firebase
-        async function saveMaintenanceToDatabase(maintenance) {
-            try {
-                await database.ref(`${SYSTEM_ID}/maintenances/${maintenance.id}`).set({
-                    ...maintenance,
-                    lastUpdated: Date.now()
-                });
-                return true;
-            } catch (error) {
-                console.error('Erro ao salvar manutenção:', error);
-                return false;
-            }
-        }
-        
-        // Função para editar manutenção
-        function editMaintenance(maintenanceId) {
-            try {
-                const maintenance = maintenances.find(m => m.id === maintenanceId);
-                if (!maintenance) return;
-                
-                editingMaintenanceId = maintenanceId;
-                
-                document.getElementById('editMaintenanceName').value = maintenance.name;
-                document.getElementById('editMaintenanceDescription').value = maintenance.description || '';
-                document.getElementById('editMaintenanceDate').value = maintenance.date;
-                document.getElementById('editMaintenanceKm').value = maintenance.lastKm;
-                document.getElementById('editMaintenanceRepeatKm').value = maintenance.repeatKm;
-                document.getElementById('editMaintenanceCompleted').checked = maintenance.completed;
-                
-                openModal('editMaintenanceModal');
-            } catch (error) {
-                console.error('Erro ao editar manutenção:', error);
-                showNotification('Erro ao carregar manutenção.');
-            }
-        }
-        
-        // Função para salvar manutenção editada
-        async function saveEditedMaintenance() {
-            try {
-                if (!editingMaintenanceId) return;
-                
-                const maintenanceIndex = maintenances.findIndex(m => m.id === editingMaintenanceId);
-                if (maintenanceIndex === -1) return;
-                
-                // Atualizar localmente
-                maintenances[maintenanceIndex].name = document.getElementById('editMaintenanceName').value;
-                maintenances[maintenanceIndex].description = document.getElementById('editMaintenanceDescription').value;
-                maintenances[maintenanceIndex].date = document.getElementById('editMaintenanceDate').value;
-                maintenances[maintenanceIndex].lastKm = parseInt(document.getElementById('editMaintenanceKm').value);
-                maintenances[maintenanceIndex].repeatKm = parseInt(document.getElementById('editMaintenanceRepeatKm').value);
-                maintenances[maintenanceIndex].completed = document.getElementById('editMaintenanceCompleted').checked;
-                
-                localStorage.setItem('maintenances', JSON.stringify(maintenances));
-                
-                // Atualizar no Firebase se estiver online
-                if (isOnline) {
-                    await saveMaintenanceToDatabase(maintenances[maintenanceIndex]);
-                }
-                
-                // Atualizar interface
-                loadMaintenances();
-                closeModal('editMaintenanceModal');
-                showNotification('Manutenção atualizada com sucesso!');
-            } catch (error) {
-                console.error('Erro ao salvar manutenção:', error);
-                showNotification('Erro ao salvar manutenção.');
-            }
-        }
-        
-        // Função para excluir manutenção
-        async function deleteMaintenance() {
-            try {
-                if (!editingMaintenanceId || !confirm('Tem certeza que deseja excluir esta manutenção?')) {
-                    return;
-                }
-                
-                // Remover localmente
-                maintenances = maintenances.filter(m => m.id !== editingMaintenanceId);
-                localStorage.setItem('maintenances', JSON.stringify(maintenances));
-                
-                // Remover do Firebase se estiver online
-                if (isOnline) {
-                    await database.ref(`${SYSTEM_ID}/maintenances/${editingMaintenanceId}`).remove();
-                }
-                
-                // Atualizar interface
-                loadMaintenances();
-                closeModal('editMaintenanceModal');
-                showNotification('Manutenção excluída com sucesso!');
-            } catch (error) {
-                console.error('Erro ao excluir manutenção:', error);
-                showNotification('Erro ao excluir manutenção.');
-            }
-        }
-        
-        // Função para calcular litros com base no preço e valor total
-        function calculateLiters() {
-            try {
-                const price = parseFloat(document.getElementById('refuelPrice').value);
-                const amount = parseFloat(document.getElementById('refuelAmount').value);
-                
-                if (price && amount && price > 0) {
-                    const liters = amount / price;
-                    document.getElementById('refuelLiters').value = liters.toFixed(2);
-                } else {
-                    document.getElementById('refuelLiters').value = '';
-                }
-            } catch (error) {
-                console.error('Erro ao calcular litros:', error);
-            }
-        }
-        
-        // Função para atualizar estatísticas
-        function updateStatistics() {
-            try {
-                const now = new Date();
-                const currentMonth = now.getMonth();
-                const currentYear = now.getFullYear();
-                
-                const monthlyRefuels = refuels.filter(refuel => {
-                    const refuelDate = new Date(refuel.date);
-                    return refuelDate.getMonth() === currentMonth && refuelDate.getFullYear() === currentYear;
-                });
-                
-                const monthlyExpense = monthlyRefuels.reduce((total, refuel) => total + refuel.amount, 0);
-                document.getElementById('monthlyExpense').textContent = `R$ ${monthlyExpense.toFixed(2)}`;
-                
-                let monthlyKm = 0;
-                if (monthlyRefuels.length > 0) {
-                    const firstRefuel = monthlyRefuels.reduce((earliest, refuel) => {
-                        return new Date(refuel.date) < new Date(earliest.date) ? refuel : earliest;
-                    }, monthlyRefuels[0]);
-                    
-                    const lastRefuel = monthlyRefuels.reduce((latest, refuel) => {
-                        return new Date(refuel.date) > new Date(latest.date) ? refuel : latest;
-                    }, monthlyRefuels[0]);
-                    
-                    monthlyKm = lastRefuel.km - firstRefuel.km;
-                }
-                document.getElementById('monthlyKm').textContent = `${monthlyKm.toLocaleString('pt-BR')} km`;
-                
-                const costPerKm = monthlyKm > 0 ? monthlyExpense / monthlyKm : 0;
-                document.getElementById('costPerKm').textContent = `R$ ${costPerKm.toFixed(2)}`;
-            } catch (error) {
-                console.error('Erro ao atualizar estatísticas:', error);
-            }
-        }
-        
-        // Função para inicializar gráficos
-        function initCharts() {
-            try {
-                if (!currentVehicle) return;
-                
-                const ctx = document.getElementById('consumptionChart').getContext('2d');
-                
-                const vehicleRefuels = refuels.filter(r => r.vehicleId === currentVehicle.id)
-                                             .sort((a, b) => new Date(a.date) - new Date(b.date));
-                
-                const labels = [];
-                const data = [];
-                
-                for (let i = 1; i < vehicleRefuels.length; i++) {
-                    const current = vehicleRefuels[i];
-                    const previous = vehicleRefuels[i - 1];
-                    
-                    if (previous.fullTank) {
-                        const kmDriven = current.km - previous.km;
-                        const litersUsed = current.liters;
-                        
-                        if (litersUsed > 0 && kmDriven > 0 && kmDriven < 5000) {
-                            const efficiency = kmDriven / litersUsed;
-                            
-                            const date = new Date(current.date);
-                            const month = date.getMonth() + 1;
-                            const year = date.getFullYear().toString().slice(-2);
-                            
-                            labels.push(`${month}/${year}`);
-                            data.push(efficiency);
-                        }
-                    }
-                }
-                
-                if (data.length < 1) {
-                    const chartContainer = document.getElementById('consumptionChart');
-                    chartContainer.style.display = 'none';
-                    const parent = chartContainer.parentElement;
-                    const noDataDiv = document.createElement('div');
-                    noDataDiv.className = 'empty-state';
-                    noDataDiv.innerHTML = `
-                        <i class="fas fa-chart-line" style="font-size: 2rem; margin-bottom: 10px;"></i>
-                        <p>Dados insuficientes para exibir o gráfico</p>
-                        <p style="font-size: 0.8rem;">Registre mais abastecimentos</p>
-                    `;
-                    if (parent.querySelector('.no-data-chart')) {
-                        parent.removeChild(parent.querySelector('.no-data-chart'));
-                    }
-                    noDataDiv.className = 'no-data-chart';
-                    parent.appendChild(noDataDiv);
-                    return;
-                }
-                
-                const chartContainer = document.getElementById('consumptionChart');
-                chartContainer.style.display = 'block';
-                const existingNoData = chartContainer.parentElement.querySelector('.no-data-chart');
-                if (existingNoData) {
-                    existingNoData.remove();
-                }
-                
-                if (window.consumptionChartInstance) {
-                    window.consumptionChartInstance.destroy();
-                }
-                
-                window.consumptionChartInstance = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: 'km/L',
-                            data: data,
-                            borderColor: '#4361ee',
-                            backgroundColor: 'rgba(67, 97, 238, 0.1)',
-                            borderWidth: 2,
-                            fill: true,
-                            tension: 0.3
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: {
-                                mode: 'index',
-                                intersect: false,
-                                callbacks: {
-                                    label: function(context) {
-                                        return `Consumo: ${context.raw.toFixed(1)} km/L`;
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: false,
-                                grid: {
-                                    drawBorder: false
-                                }
-                            },
-                            x: {
-                                grid: {
-                                    display: false
-                                }
-                            }
-                        }
-                    }
-                });
-            } catch (error) {
-                console.error('Erro ao inicializar gráficos:', error);
-            }
-        }
-        
-        // Função para mostrar modal de atualização de KM
-        function showUpdateKmModal() {
-            try {
-                if (!currentVehicle) {
-                    showNotification('Selecione um veículo primeiro.');
-                    return;
-                }
-                
-                document.getElementById('updateKmVehicleName').textContent = currentVehicle.model;
-                document.getElementById('updateKmValue').value = currentVehicle.km;
-                document.getElementById('previousKm').textContent = currentVehicle.km.toLocaleString('pt-BR');
-                document.getElementById('currentTankBeforeUpdate').textContent = `${currentVehicle.tankLevel}%`;
-                
-                const updateKmInput = document.getElementById('updateKmValue');
-                updateKmInput.removeEventListener('input', updateKmEstimate);
-                updateKmInput.addEventListener('input', updateKmEstimate);
-                updateKmEstimate();
-                
-                openModal('updateKmModal');
-            } catch (error) {
-                console.error('Erro ao mostrar modal de KM:', error);
-                showNotification('Erro ao carregar dados.');
-            }
-        }
-        
-        // Função para atualizar estimativa de KM
-        function updateKmEstimate() {
-            try {
-                const newKm = parseInt(document.getElementById('updateKmValue').value) || currentVehicle.km;
-                const kmDriven = newKm - currentVehicle.km;
-                document.getElementById('kmDriven').textContent = `${kmDriven.toLocaleString('pt-BR')} km`;
-                
-                const efficiency = calculateEfficiency(currentVehicle.id) || 10;
-                const litersUsed = kmDriven / efficiency;
-                const currentLiters = (currentVehicle.tankLevel / 100) * currentVehicle.tankCapacity;
-                const newLiters = Math.max(0, currentLiters - litersUsed);
-                const newTankLevel = Math.round((newLiters / currentVehicle.tankCapacity) * 100);
-                
-                document.getElementById('estimatedTankAfterUpdate').textContent = `${newTankLevel}%`;
-            } catch (error) {
-                console.error('Erro ao atualizar estimativa:', error);
-            }
-        }
-        
-        // Função para atualizar quilometragem
-        async function updateKm() {
-            try {
-                if (!currentVehicle) return;
-                
-                const newKm = parseInt(document.getElementById('updateKmValue').value);
-                
-                if (!newKm || newKm <= currentVehicle.km) {
-                    showNotification('A quilometragem deve ser maior que a atual.');
-                    return;
-                }
-                
-                const kmDriven = newKm - currentVehicle.km;
-                const efficiency = calculateEfficiency(currentVehicle.id) || 10;
-                const litersConsumed = kmDriven / efficiency;
-                const tankCapacity = currentVehicle.tankCapacity;
-                const currentLiters = (currentVehicle.tankLevel / 100) * tankCapacity;
-                const newLiters = Math.max(0, currentLiters - litersConsumed);
-                currentVehicle.tankLevel = Math.round((newLiters / tankCapacity) * 100);
-                currentVehicle.km = newKm;
-                
-                localStorage.setItem('vehicles', JSON.stringify(vehicles));
-                
-                // Atualizar no Firebase se estiver online
-                if (isOnline) {
-                    await saveVehicleToDatabase(currentVehicle);
-                }
-                
-                updateDashboard();
-                loadMaintenances();
-                closeModal('updateKmModal');
-                showNotification('Quilometragem atualizada com sucesso!');
-            } catch (error) {
-                console.error('Erro ao atualizar KM:', error);
-                showNotification('Erro ao atualizar quilometragem.');
-            }
-        }
-        
-        // Funções para gerenciar preço da gasolina
-        function showFuelPriceModal() {
-            document.getElementById('newFuelPrice').value = settings.fuelPrice || 5.89;
-            openModal('fuelPriceModal');
-        }
-        
-        async function updateFuelPrice() {
-            try {
-                const newPrice = parseFloat(document.getElementById('newFuelPrice').value);
-                
-                if (!newPrice || newPrice <= 0) {
-                    showNotification('Digite um preço válido.');
-                    return;
-                }
-                
-                // Atualizar localmente
-                settings.fuelPrice = newPrice;
-                localStorage.setItem('fuelmanager_settings', JSON.stringify(settings));
-                
-                // Atualizar Firebase se estiver online
-                if (isOnline) {
-                    await database.ref(`${SYSTEM_ID}/settings`).set(settings);
-                }
-                
-                // Atualizar interface
-                document.getElementById('refuelPrice').value = newPrice;
-                document.getElementById('currentFuelPrice').textContent = `R$ ${newPrice.toFixed(2)}/L`;
-                
-                closeModal('fuelPriceModal');
-                showNotification('Preço da gasolina atualizado!');
-            } catch (error) {
-                console.error('Erro ao atualizar preço:', error);
-                showNotification('Erro ao atualizar preço.');
-            }
-        }
-        
-        // Funções auxiliares
-        function generateId() {
-            return Date.now().toString(36) + Math.random().toString(36).substr(2);
-        }
-        
-        function formatDate(dateString) {
-            try {
-                const date = new Date(dateString);
-                return date.toLocaleDateString('pt-BR');
-            } catch (error) {
-                return dateString;
-            }
-        }
-        
-        function showTab(tabId) {
-            try {
-                document.querySelectorAll('.tab-content').forEach(tab => {
-                    tab.classList.remove('active');
-                });
-                
-                document.getElementById(tabId).classList.add('active');
-                
-                document.querySelectorAll('.nav-item').forEach(item => {
-                    item.classList.remove('active');
-                });
-                
-                const navItems = document.querySelectorAll('.nav-item');
-                navItems.forEach((item, index) => {
-                    if (index === 0 && tabId === 'dashboard') item.classList.add('active');
-                    if (index === 1 && tabId === 'veiculos') item.classList.add('active');
-                    if (index === 2 && tabId === 'abastecimento') item.classList.add('active');
-                    if (index === 3 && tabId === 'manutencoes') item.classList.add('active');
-                });
-                
-                if (tabId === 'veiculos' || tabId === 'manutencoes') {
-                    updateStatistics();
-                }
-            } catch (error) {
-                console.error('Erro ao mudar tab:', error);
-            }
-        }
-        
-        function showAddVehicleModal() {
-            openModal('addVehicleModal');
-        }
-        
-        function showSettings() {
-            openModal('settingsModal');
-        }
-        
-        function openModal(modalId) {
-            document.getElementById(modalId).style.display = 'flex';
-        }
-        
-        function closeModal(modalId) {
-            document.getElementById(modalId).style.display = 'none';
-        }
-        
-        function selectVehicleType(type) {
-            selectedVehicleType = type;
-            
-            document.querySelectorAll('.vehicle-type').forEach(el => {
-                el.classList.remove('active');
-            });
-            
-            document.querySelector(`.vehicle-type[data-type="${type}"]`).classList.add('active');
-        }
-        
-        function showNotification(message) {
-            try {
-                const notification = document.getElementById('notification');
-                const notificationText = document.getElementById('notificationText');
-                
-                notificationText.textContent = message;
-                notification.classList.add('show');
-                
-                setTimeout(() => {
-                    notification.classList.remove('show');
-                }, 3000);
-            } catch (error) {
-                console.error('Erro ao mostrar notificação:', error);
-            }
-        }
-        
-        function toggleNotifications() {
-            showNotification('Não há novas notificações.');
-        }
-        
-        // Teste de conexão com Firebase
-        async function testConnection() {
-            try {
-                console.log('🔍 Testando conexão com Firebase Realtime Database...');
-                
-                const testRef = database.ref('testConnection');
-                await testRef.set({
-                    timestamp: Date.now(),
-                    message: 'Teste de conexão do FuelManager'
-                });
-                
-                console.log('✅ Conexão com Firebase estabelecida!');
-                return true;
-            } catch (error) {
-                console.error('❌ Erro na conexão com Firebase:', error);
-                return false;
-            }
-        }
-        
-        // Inicializar testando a conexão
-        testConnection();
-    </script>
+const backupBtn = document.getElementById('backupBtn');
+const importBtn = document.getElementById('importBtn');
+
+for (let i = 1; i <= 31; i++) {
+  const opt = document.createElement('option');
+  opt.value = i; opt.textContent = i;
+  rMonthlyDay.appendChild(opt);
+}
+function updateRecurringFormVisibility() {
+  const isMonthly = rType.value === 'monthly';
+  rMonthlyDay.style.display = isMonthly ? '' : 'none';
+  rWeeklyDay.style.display  = isMonthly ? 'none' : '';
+}
+rType.addEventListener('change', updateRecurringFormVisibility);
+updateRecurringFormVisibility();
+
+/* =========================================================
+   BINDINGS
+   ========================================================= */
+function bindLeft(o) {
+  const dayKey = keyOf(dateAt(o));
+  const data = getDay(dayKey);
+  const list = pageLeft.querySelector('.tasks');
+  const form = pageLeft.querySelector('.task-form');
+  const input = form.querySelector('input');
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    data.tasks.push({ text, done: false });
+    save();
+    list.insertAdjacentHTML('beforeend', taskItemHTML(data.tasks[data.tasks.length - 1], data.tasks.length - 1));
+    input.value = ''; input.focus();
+    list.scrollTop = list.scrollHeight;
+  });
+
+  list.addEventListener('click', e => {
+    const li = e.target.closest('.task');
+    if (!li) return;
+    const i = Number(li.dataset.i);
+    if (!data.tasks[i]) return;
+
+    if (e.target.closest('.task__check')) {
+      data.tasks[i].done = !data.tasks[i].done;
+      li.classList.toggle('task--done', data.tasks[i].done);
+      if (!data.tasks[i].done && data.tasks[i].recurringId !== undefined) {
+        const hKey = data.tasks[i].recurringId + '|' + dayKey;
+        delete store._sendHistory[hKey];
+      }
+      save();
+    } else if (e.target.closest('.task__del')) {
+      const removed = data.tasks[i];
+      data.tasks.splice(i, 1);
+      if (removed.recurringId !== undefined) {
+        if (!data.skippedRecurring.includes(removed.recurringId)) data.skippedRecurring.push(removed.recurringId);
+      }
+      save();
+      list.innerHTML = data.tasks.map(taskItemHTML).join('');
+    }
+  });
+}
+function bindRight(o) {
+  const notes = pageRight.querySelector('.notes');
+  if (!notes) return;
+  const key = notes.dataset.key;
+  notes.addEventListener('input', () => { getDay(key).notes = notes.innerHTML; save(); });
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function render(o) {
+  const d = dateAt(o);
+  ensureRecurringForDay(keyOf(d), d);
+  pageLeft.innerHTML = leftHTML(o);
+  pageRight.innerHTML = rightHTML(o);
+  bindLeft(o);
+  bindRight(o);
+  updateChrome();
+}
+function updateChrome() {
+  const d = dateAt(offset);
+  const label = d.getDate() + ' de ' + MONTHS[d.getMonth()] + ' de ' + d.getFullYear();
+  dayLabel.innerHTML = (offset === 0) ? '<b>Hoje</b> · ' + label : label;
+  todayBtn.disabled = (offset === 0);
+  if (!navigating) datePicker.value = keyOf(d);
+}
+
+/* =========================================================
+   FLIP
+   ========================================================= */
+let flipping = false;
+let flipTimer = null;
+function flip(dir, duration, onComplete) {
+  if (flipping) return;
+  duration = duration ?? 900;
+  onComplete = onComplete || null;
+  flipping = true;
+
+  const next = offset + dir;
+  const nextDate = dateAt(next);
+  ensureRecurringForDay(keyOf(nextDate), nextDate);
+
+  const curLeftHTML  = pageLeft.innerHTML;
+  const curRightHTML = pageRight.innerHTML;
+  let frontHTML, backHTML;
+  if (dir === 1) { frontHTML = curRightHTML; backHTML = leftHTML(next); }
+  else           { frontHTML = rightHTML(next); backHTML = curLeftHTML; }
+
+  flipFront.innerHTML = frontHTML;
+  flipBack.innerHTML  = backHTML;
+  flipEl.style.transition = 'none';
+  flipEl.style.transform  = (dir === 1) ? 'rotateY(0deg)' : 'rotateY(-180deg)';
+  flipEl.style.visibility = 'visible';
+  void flipEl.offsetWidth;
+
+  if (dir === 1) { pageRight.innerHTML = rightHTML(next); bindRight(next); }
+  else           { pageLeft.innerHTML  = leftHTML(next);  bindLeft(next); }
+
+  flipEl.style.transition = 'transform ' + duration + 'ms cubic-bezier(.45,.05,.25,1)';
+  flipEl.style.transform  = (dir === 1) ? 'rotateY(-180deg)' : 'rotateY(0deg)';
+
+  const finish = () => {
+    clearTimeout(flipTimer);
+    flipEl.removeEventListener('transitionend', finish);
+    flipEl.style.visibility = 'hidden';
+    offset = next;
+    if (dir === 1) { pageLeft.innerHTML  = leftHTML(next);  bindLeft(next); }
+    else           { pageRight.innerHTML = rightHTML(next); bindRight(next); }
+    updateChrome();
+    flipping = false;
+    if (onComplete) onComplete();
+  };
+  flipEl.addEventListener('transitionend', finish);
+  flipTimer = setTimeout(finish, duration + 150);
+}
+
+/* =========================================================
+   NAVEGAÇÃO RÁPIDA
+   ========================================================= */
+let navigating = false;
+function rapidFlipSequence(dir, count, duration) {
+  navigating = true;
+  datePicker.disabled = true;
+  let remaining = count;
+  const step = () => {
+    if (remaining <= 0) { navigating = false; datePicker.disabled = false; return; }
+    remaining--;
+    flip(dir, duration, step);
+  };
+  step();
+}
+function flipTo(targetOffset) {
+  if (flipping || navigating) return;
+  if (targetOffset === offset) return;
+  const distance = Math.abs(targetOffset - offset);
+  const dir = targetOffset > offset ? 1 : -1;
+  if (distance === 1) flip(dir);
+  else if (distance <= 3) rapidFlipSequence(dir, distance, 450);
+  else if (distance <= 10) rapidFlipSequence(dir, distance, 150);
+  else if (distance <= 25) rapidFlipSequence(dir, distance, 80);
+  else {
+    const jumpTo = targetOffset - dir * 12;
+    offset = jumpTo;
+    render(offset);
+    rapidFlipSequence(dir, 12, 90);
+  }
+}
+
+prevBtn.addEventListener('click', () => { if (!navigating) flip(-1); });
+nextBtn.addEventListener('click', () => { if (!navigating) flip(1); });
+todayBtn.addEventListener('click', () => { if (offset !== 0) flipTo(0); });
+
+datePicker.addEventListener('change', () => {
+  if (flipping || navigating) { datePicker.value = keyOf(dateAt(offset)); return; }
+  const val = datePicker.value;
+  if (!val) return;
+  const [y, m, d] = val.split('-').map(Number);
+  const target = new Date(y, m - 1, d); target.setHours(0,0,0,0);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const targetOffset = Math.round((target - today) / 86400000);
+  if (targetOffset === offset) return;
+  flipTo(targetOffset);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!recurringModal.hidden) { closeModal(); return; }
+    if (!telegramModal.hidden) { closeTelegramModalFn(); return; }
+  }
+  if (!recurringModal.hidden || !telegramModal.hidden) return;
+  const tag = (document.activeElement || {}).tagName;
+  const editing = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
+  if (editing) return;
+  if (e.key === 'ArrowLeft'  && !navigating) { e.preventDefault(); flip(-1); }
+  if (e.key === 'ArrowRight' && !navigating) { e.preventDefault(); flip(1);  }
+});
+
+/* =========================================================
+   MODAL: LEMBRETES FIXOS
+   ========================================================= */
+function renderRecurringList() {
+  if (store._recurring.length === 0) { recurringList.innerHTML = ''; return; }
+  const wdNames = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+  recurringList.innerHTML = store._recurring.map(r => {
+    const meta = r.type === 'monthly' ? 'Todo mês no dia ' + r.day : 'Toda semana · ' + wdNames[r.day];
+    const wk = r.weekend === 'keep' ? '' : (r.weekend === 'prev' ? ' · antecipa p/ sexta' : ' · adia p/ segunda');
+    return `<li>
+      <div class="rec-info">
+        <span class="rec-title">${esc(r.text)}</span>
+        <span class="rec-meta">${meta}${wk}</span>
+      </div>
+      <button type="button" class="rec-del" data-id="${r.id}" aria-label="Remover">×</button>
+    </li>`;
+  }).join('');
+}
+recurringList.addEventListener('click', e => {
+  const btn = e.target.closest('.rec-del');
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  store._recurring = store._recurring.filter(r => r.id !== id);
+  save(); renderRecurringList();
+});
+recurringForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const text = rText.value.trim();
+  if (!text) return;
+  const type = rType.value;
+  const day = type === 'monthly' ? Number(rMonthlyDay.value) : Number(rWeeklyDay.value);
+  const weekend = rWeekend.value;
+  const id = Date.now() + Math.floor(Math.random() * 1000);
+  store._recurring.push({ id, text, type, day, weekend });
+  save();
+  rText.value = '';
+  renderRecurringList();
+});
+function openModal() { renderRecurringList(); recurringModal.hidden = false; }
+function closeModal() { recurringModal.hidden = true; if (!navigating && !flipping) render(offset); }
+openRecurringBtn.addEventListener('click', openModal);
+closeRecurringBtn.addEventListener('click', closeModal);
+recurringModal.addEventListener('click', e => { if (e.target === recurringModal) closeModal(); });
+
+/* =========================================================
+   MODAL: TELEGRAM
+   ========================================================= */
+function showTgStatus(msg, type) {
+  tgStatus.textContent = msg || '';
+  tgStatus.className = 'tg-status ' + (type || '');
+}
+function loadTelegramForm() {
+  const tg = store._telegram;
+  tgToken.value = tg.token || '';
+  tgChatIds.value = (tg.chatIds || []).join('\n');
+  tgInterval.value = String(tg.interval || 30);
+  tgMaxSends.value = String(tg.maxSends ?? 5);
+  showTgStatus('');
+}
+function openTelegramModalFn() { loadTelegramForm(); telegramModal.hidden = false; }
+function closeTelegramModalFn() { telegramModal.hidden = true; showTgStatus(''); }
+openTelegramBtn.addEventListener('click', openTelegramModalFn);
+closeTelegramBtn.addEventListener('click', closeTelegramModalFn);
+telegramModal.addEventListener('click', e => { if (e.target === telegramModal) closeTelegramModalFn(); });
+
+tgForm.addEventListener('submit', e => {
+  e.preventDefault();
+  store._telegram.token = tgToken.value.trim();
+  store._telegram.chatIds = tgChatIds.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  store._telegram.interval = Number(tgInterval.value);
+  store._telegram.maxSends = Number(tgMaxSends.value);
+  save();
+  showTgStatus('✅ Configurações salvas!', 'ok');
+  pollActive = false; lastUpdateId = 0;
+  if (store._telegram.token) setTimeout(initTelegramPolling, 500);
+  ensureRecurringForDay(keyOf(dateAt(0)), dateAt(0));
+});
+
+tgTestBtn.addEventListener('click', async () => {
+  const token = tgToken.value.trim();
+  const chatIds = tgChatIds.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!token) { showTgStatus('❌ Token vazio.', 'err'); return; }
+  if (!chatIds.length) { showTgStatus('❌ Nenhum chat ID.', 'err'); return; }
+  store._telegram.token = token;
+  store._telegram.chatIds = chatIds;
+  save();
+  showTgStatus('⏳ Enviando teste...', 'info');
+  const ok = await sendMessage(chatIds[0], '✅ Teste: agenda conectada com sucesso!');
+  if (ok) showTgStatus('✅ Enviado! Verifique o Telegram.', 'ok');
+  else showTgStatus('❌ Falha no envio. Verifique token e chat ID.', 'err');
+});
+
+tgClearHistoryBtn.addEventListener('click', () => {
+  if (!confirm('Limpar histórico de envios? Os lembretes de hoje voltarão a ser reenviados.')) return;
+  store._sendHistory = {};
+  save();
+  showTgStatus('✅ Histórico limpo.', 'ok');
+});
+
+/* =========================================================
+   BACKUP / RESTAURAR
+   ========================================================= */
+backupBtn.addEventListener('click', () => {
+  const data = JSON.stringify(store, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'agenda-backup-' + keyOf(dateAt(0)) + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+importBtn.addEventListener('click', () => {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json,application/json';
+  input.onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!confirm('Isso substituirá TODOS os dados atuais. Continuar?')) return;
+        store = normalizeStore(data);
+        store._lastModified = Date.now();
+        save();
+        offset = 0; render(0); updateChrome();
+        pollActive = false; lastUpdateId = 0;
+        if (store._telegram.token) setTimeout(initTelegramPolling, 500);
+        alert('Backup restaurado com sucesso!');
+      } catch (err) { alert('Arquivo inválido: ' + err.message); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+});
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+render(0);
+initFirebaseSync();
+if (store._telegram.token) initTelegramPolling();
+setTimeout(checkAndSendReminders, 4000);
+setInterval(checkAndSendReminders, 60000);
+</script>
 </body>
 </html>
