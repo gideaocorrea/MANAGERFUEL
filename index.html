@@ -75,6 +75,19 @@
   .task--recurring .task__text::before { content:"↻ "; color:var(--red); font-weight:700; }
   .task--done .task__text { text-decoration: line-through; color:#b8c6d0; }
   .task--done .task__text::before { color:#b8c6d0; }
+  .task__snoozed-badge {
+    display: inline-block; background:#f39c12; color:#fff;
+    font-size: 0.65em; padding: 1px 6px; border-radius: 8px;
+    margin-left: 6px; vertical-align: middle; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .task__postpone {
+    border:0; background:transparent; color:#cfd8dc;
+    font-size:18px; line-height:1; cursor:pointer;
+    opacity:0; transition:.15s; padding:0 2px;
+  }
+  .task:hover .task__postpone { opacity:1; }
+  .task__postpone:hover { color:#f39c12; }
   .task__del { border:0; background:transparent; color:#cfd8dc; font-size:22px; line-height:1; cursor:pointer; opacity:0; transition:.15s; padding:0 2px; }
   .task:hover .task__del { opacity:1; }
   .task__del:hover { color:#e74c3c; }
@@ -181,6 +194,7 @@
     .task__check { flex-basis:24px; width:24px; height:24px; margin-top:5px; }
     .task--done .task__check::after { font-size:17px; line-height:18px; }
     .task__text { font-size:24px; }
+    .task__postpone { font-size:22px; }
     .task__del { font-size:26px; }
     .task-form { gap:12px; margin-top:14px; }
     .task-form input { font-size:22px; padding:8px 4px; }
@@ -290,7 +304,7 @@
       <button class="modal__close" id="closeTelegramModal">×</button>
     </div>
     <div class="modal__body">
-      <p class="modal__hint">Os lembretes são enviados enquanto esta página estiver aberta. Toque em "✅ OK" na mensagem para parar de receber.</p>
+      <p class="modal__hint">Os lembretes são enviados enquanto esta página estiver aberta. Toque em "✅ OK" para marcar como feito ou "⏭️ Adiar" para reenviar amanhã.</p>
       <form class="tg-form" id="tgForm" autocomplete="off">
         <div>
           <label for="tgToken">Token do bot (BotFather)</label>
@@ -415,7 +429,8 @@ function normalizeStore(data) {
       r[k] = {
         tasks: Array.isArray(day.tasks) ? day.tasks : [],
         notes: typeof day.notes === 'string' ? day.notes : '',
-        skippedRecurring: Array.isArray(day.skippedRecurring) ? day.skippedRecurring : []
+        skippedRecurring: Array.isArray(day.skippedRecurring) ? day.skippedRecurring : [],
+        snoozedRecurring: Array.isArray(day.snoozedRecurring) ? day.snoozedRecurring : []
       };
     }
   }
@@ -495,11 +510,16 @@ function initFirebaseSync() {
 let offset = 0;
 function dateAt(o) { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + o); return d; }
 function keyOf(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dateFromKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
 function getDay(key) {
-  if (!store[key]) store[key] = { tasks: [], notes: '', skippedRecurring: [] };
+  if (!store[key]) store[key] = { tasks: [], notes: '', skippedRecurring: [], snoozedRecurring: [] };
   if (!Array.isArray(store[key].tasks)) store[key].tasks = [];
   if (typeof store[key].notes !== 'string') store[key].notes = '';
   if (!Array.isArray(store[key].skippedRecurring)) store[key].skippedRecurring = [];
+  if (!Array.isArray(store[key].snoozedRecurring)) store[key].snoozedRecurring = [];
   return store[key];
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -565,17 +585,35 @@ function ensureRecurringForDay(dateKey, date) {
   const day = getDay(dateKey);
   const presentIds = new Set(day.tasks.filter(t => t.recurringId !== undefined).map(t => t.recurringId));
   const skipped = new Set(day.skippedRecurring);
+  const snoozed = new Set(day.snoozedRecurring || []);
+  const validIds = new Set(store._recurring.map(r => r.id));
+
+  // Limpa IDs órfãos de snoozedRecurring
+  if (day.snoozedRecurring) {
+    day.snoozedRecurring = day.snoozedRecurring.filter(id => validIds.has(id));
+  }
+
   for (const r of store._recurring) {
     if (presentIds.has(r.id)) continue;
     if (skipped.has(r.id)) continue;
-    if (recurringOccursOn(r, date)) day.tasks.push({ text: r.text, done: false, recurringId: r.id });
+    const isScheduled = recurringOccursOn(r, date);
+    const isSnoozed = snoozed.has(r.id);
+    if (isScheduled || isSnoozed) {
+      day.tasks.push({
+        text: r.text,
+        done: false,
+        recurringId: r.id,
+        snoozed: isSnoozed && !isScheduled
+      });
+    }
   }
-  const validIds = new Set(store._recurring.map(r => r.id));
+
   day.tasks = day.tasks.filter(t => {
     if (t.recurringId === undefined) return true;
     if (skipped.has(t.recurringId)) return false;
     return validIds.has(t.recurringId);
   });
+
   const configOrder = new Map(store._recurring.map((r, i) => [r.id, i]));
   day.tasks.sort((a, b) => {
     const aRec = a.recurringId !== undefined, bRec = b.recurringId !== undefined;
@@ -594,7 +632,12 @@ async function sendMessage(chatId, text, recurringId, dateKey) {
   if (!tg.token) return false;
   const body = { chat_id: chatId, text };
   if (recurringId !== undefined && dateKey) {
-    body.reply_markup = { inline_keyboard: [[{ text: '✅ OK', callback_data: 'ok|' + recurringId + '|' + dateKey }]] };
+    body.reply_markup = {
+      inline_keyboard: [[
+        { text: '✅ OK', callback_data: 'ok|' + recurringId + '|' + dateKey },
+        { text: '⏭️ Adiar p/ amanhã', callback_data: 'snooze|' + recurringId + '|' + dateKey }
+      ]]
+    };
   }
   try {
     const res = await fetch('https://api.telegram.org/bot' + tg.token + '/sendMessage', {
@@ -629,9 +672,13 @@ async function checkAndSendReminders() {
   const todayKey = keyOf(today);
   ensureRecurringForDay(todayKey, today);
   const day = getDay(todayKey);
+  const snoozed = new Set(day.snoozedRecurring || []);
 
   for (const r of store._recurring) {
-    if (!recurringOccursOn(r, today)) continue;
+    const isScheduled = recurringOccursOn(r, today);
+    const isSnoozed = snoozed.has(r.id);
+    if (!isScheduled && !isSnoozed) continue;
+
     const task = day.tasks.find(t => t.recurringId === r.id);
     if (!task || task.done) continue;
 
@@ -665,9 +712,36 @@ function markRecurringDone(dateKey, recurringId) {
   const task = day.tasks.find(t => t.recurringId === recurringId);
   if (task) {
     task.done = true;
+    if (day.snoozedRecurring && day.snoozedRecurring.includes(recurringId)) {
+      day.snoozedRecurring = day.snoozedRecurring.filter(id => id !== recurringId);
+    }
     save();
     if (dateKey === keyOf(dateAt(offset)) && !flipping && !navigating) render(offset);
   }
+}
+
+/* ============ ADIAR PARA AMANHÃ ============ */
+function snoozeRecurringToTomorrow(dateKey, recurringId) {
+  const day = getDay(dateKey);
+  const task = day.tasks.find(t => t.recurringId === recurringId);
+  if (task) {
+    task.done = true;
+    if (day.snoozedRecurring && day.snoozedRecurring.includes(recurringId)) {
+      day.snoozedRecurring = day.snoozedRecurring.filter(id => id !== recurringId);
+    }
+  }
+
+  // Adiciona ao snoozedRecurring do dia seguinte
+  const dateObj = dateFromKey(dateKey);
+  dateObj.setDate(dateObj.getDate() + 1);
+  const tomorrowKey = keyOf(dateObj);
+  const tomorrowDay = getDay(tomorrowKey);
+  if (!tomorrowDay.snoozedRecurring.includes(recurringId)) {
+    tomorrowDay.snoozedRecurring.push(recurringId);
+  }
+
+  save();
+  if (dateKey === keyOf(dateAt(offset)) && !flipping && !navigating) render(offset);
 }
 
 async function pollTelegram() {
@@ -692,6 +766,9 @@ function handleUpdate(u) {
     if (parts[0] === 'ok') {
       markRecurringDone(parts[2], Number(parts[1]));
       answerCallback(cq.id, 'Marcado como OK! ✅');
+    } else if (parts[0] === 'snooze') {
+      snoozeRecurringToTomorrow(parts[2], Number(parts[1]));
+      answerCallback(cq.id, 'Adiado para amanhã ⏭️');
     }
     return;
   }
@@ -705,13 +782,17 @@ function handleUpdate(u) {
       const today = dateAt(0); const todayKey = keyOf(today);
       ensureRecurringForDay(todayKey, today);
       const day = getDay(todayKey);
+      const snoozed = new Set(day.snoozedRecurring || []);
       const pending = [];
       for (const r of store._recurring) {
-        if (!recurringOccursOn(r, today)) continue;
+        const isScheduled = recurringOccursOn(r, today);
+        const isSnoozed = snoozed.has(r.id);
+        if (!isScheduled && !isSnoozed) continue;
         const task = day.tasks.find(t => t.recurringId === r.id);
         if (task && !task.done) {
           const timeStr = r.time ? ' (' + r.time + ')' : '';
-          pending.push(r.text + timeStr);
+          const snz = isSnoozed && !isScheduled ? ' [adiado]' : '';
+          pending.push(r.text + timeStr + snz);
         }
       }
       const win = store._telegram.notifyStart + '–' + store._telegram.notifyEnd;
@@ -740,9 +821,14 @@ async function initTelegramPolling() {
 function taskItemHTML(t, i) {
   const rec = t.recurringId !== undefined ? ' task--recurring' : '';
   const title = t.recurringId !== undefined ? ' title="Lembrete fixo (recorrente)"' : '';
+  const postponeBtn = t.recurringId !== undefined
+    ? `<button type="button" class="task__postpone" aria-label="Adiar para amanhã" title="Adiar para amanhã">⏭</button>`
+    : '';
+  const snoozeBadge = t.snoozed ? `<span class="task__snoozed-badge">adiado</span>` : '';
   return `<li class="task${t.done ? ' task--done' : ''}${rec}" data-i="${i}"${title}>
     <button type="button" class="task__check" aria-label="Marcar como feito"></button>
-    <span class="task__text">${esc(t.text)}</span>
+    <span class="task__text">${esc(t.text)}${snoozeBadge}</span>
+    ${postponeBtn}
     <button type="button" class="task__del" aria-label="Remover">×</button>
   </li>`;
 }
@@ -861,6 +947,11 @@ function bindLeft(o) {
         delete store._sendHistory[hKey];
       }
       save();
+    } else if (e.target.closest('.task__postpone')) {
+      const task = data.tasks[i];
+      if (task && task.recurringId !== undefined) {
+        snoozeRecurringToTomorrow(dayKey, task.recurringId);
+      }
     } else if (e.target.closest('.task__del')) {
       const removed = data.tasks[i];
       data.tasks.splice(i, 1);
@@ -1090,7 +1181,6 @@ tgForm.addEventListener('submit', e => {
   ensureRecurringForDay(keyOf(dateAt(0)), dateAt(0));
 });
 
-/* ===== TESTE: envia para TODOS os chat_ids ===== */
 tgTestBtn.addEventListener('click', async () => {
   const token = tgToken.value.trim();
   const chatIds = tgChatIds.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
