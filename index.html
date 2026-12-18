@@ -106,6 +106,25 @@
     background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, var(--line) 33px, var(--line) 34px); }
   .notes:empty::before, .notes:has(> br:only-child)::before { content:"Escreva aqui suas anotações..."; color:#c3cdd6; pointer-events:none; }
 
+  /* ---- Navegação mobile (aparece abaixo do caderno em telas pequenas) ---- */
+  .book-nav {
+    display: none;
+    width: min(1500px, 96vw);
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    justify-items: center;
+    align-items: center;
+  }
+  .book-nav button {
+    font-family: inherit; font-size: 17px; color: #f4e9dc;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22);
+    padding: 10px 22px; border-radius: 999px; cursor: pointer;
+    transition: .2s; backdrop-filter: blur(4px);
+  }
+  .book-nav button:hover { background: rgba(255,255,255,.24); }
+  .book-nav button:active { transform: scale(.96); }
+  .book-nav button:disabled { opacity: .3; cursor: not-allowed; }
+
   .controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; width: min(1500px, 96vw); }
   .controls__center { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; flex:1; }
   .controls button { font-family:inherit; font-size:17px; color:#f4e9dc; background:rgba(255,255,255,.10);
@@ -223,7 +242,7 @@
     .task-form button { flex-basis:40px; width:40px; height:40px; font-size:26px; }
     .notes { font-size:24px; line-height:40px;
       background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--line) 39px, var(--line) 40px); }
-    .controls button { font-size:18px; padding:12px 26px; }
+    .controls button, .book-nav button { font-size:18px; padding:12px 26px; }
     .date-picker { font-size:17px; padding:11px 20px; min-width:170px; }
     .day-label { font-size:20px; min-width:340px; }
   }
@@ -237,7 +256,7 @@
     .date__wd { font-size:16px; }
     .date__my { font-size:13px; }
 
-    /* ---- Tarefa em grid no mobile: texto em cima (largura total), botões embaixo à direita ---- */
+    /* Tarefa em grid no mobile: texto em cima, botões embaixo */
     .task {
       display: grid;
       grid-template-columns: 24px 1fr;
@@ -279,9 +298,15 @@
     .sync-status { font-size: 11px; padding: 4px 10px; }
     .modal-overlay { padding: 10px; }
     .modal { max-height: 94vh; }
+
+    /* Mobile: navegação vai para baixo do caderno (Anterior abaixo da pág. esquerda, Próxima abaixo da pág. direita) */
+    .book-nav { display: grid; gap: 6px; }
+    .book-nav button { font-size: 15px; padding: 9px 14px; }
+    .controls__nav { display: none !important; }
   }
   @media (max-width: 420px) {
     .controls button { padding: 8px 11px; font-size: 14px; }
+    .book-nav button { padding: 8px 11px; font-size: 14px; }
     .date-picker { font-size: 13px; min-width: 110px; padding: 7px 10px; }
     .day-label { font-size: 13px; }
   }
@@ -304,8 +329,14 @@
   <div class="book__spine"></div>
 </div>
 
+<!-- Navegação mobile: aparece só em telas pequenas, abaixo do caderno -->
+<div class="book-nav" aria-label="Navegação entre dias">
+  <button type="button" class="nav-prev" aria-label="Dia anterior">‹ Anterior</button>
+  <button type="button" class="nav-next" aria-label="Próximo dia">Próxima ›</button>
+</div>
+
 <div class="controls">
-  <button id="prevBtn">‹ Anterior</button>
+  <button type="button" class="controls__nav nav-prev" aria-label="Dia anterior">‹ Anterior</button>
   <div class="controls__center">
     <div class="day-label" id="dayLabel"></div>
     <input type="date" id="datePicker" class="date-picker">
@@ -315,7 +346,7 @@
     <button id="backupBtn">💾 Backup</button>
     <button id="importBtn">📥 Restaurar</button>
   </div>
-  <button id="nextBtn">Próxima ›</button>
+  <button type="button" class="controls__nav nav-next" aria-label="Próximo dia">Próxima ›</button>
 </div>
 
 <div class="modal-overlay" id="recurringModal" hidden>
@@ -946,8 +977,6 @@ const pageRight = document.getElementById('pageRight');
 const flipEl    = document.getElementById('flip');
 const flipFront = flipEl.querySelector('.flip__face--front');
 const flipBack  = flipEl.querySelector('.flip__face--back');
-const prevBtn   = document.getElementById('prevBtn');
-const nextBtn   = document.getElementById('nextBtn');
 const todayBtn  = document.getElementById('todayBtn');
 const dayLabel  = document.getElementById('dayLabel');
 const datePicker = document.getElementById('datePicker');
@@ -1138,8 +1167,12 @@ function flipTo(targetOffset) {
   }
 }
 
-prevBtn.addEventListener('click', () => { if (!navigating) flip(-1); });
-nextBtn.addEventListener('click', () => { if (!navigating) flip(1); });
+document.querySelectorAll('.nav-prev').forEach(btn => {
+  btn.addEventListener('click', () => { if (!navigating) flip(-1); });
+});
+document.querySelectorAll('.nav-next').forEach(btn => {
+  btn.addEventListener('click', () => { if (!navigating) flip(1); });
+});
 todayBtn.addEventListener('click', () => { if (offset !== 0) flipTo(0); });
 datePicker.addEventListener('change', () => {
   if (flipping || navigating) { datePicker.value = keyOf(dateAt(offset)); return; }
