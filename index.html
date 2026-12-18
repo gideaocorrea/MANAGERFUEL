@@ -20,6 +20,8 @@
     color: var(--ink);
     background: radial-gradient(circle at 50% 25%, #6b4b32 0%, #3a2517 55%, #1e130b 100%);
     background-attachment: fixed; user-select: none;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
   .sync-status {
     position: fixed; top: 12px; right: 14px; z-index: 200;
@@ -130,7 +132,7 @@
   .modal__header h2 { margin:0; font-family:'Caveat',cursive; font-size:34px; color:var(--red); font-weight:700; }
   .modal__close { background:none; border:none; font-size:30px; color:var(--muted); cursor:pointer; line-height:1; padding:0 4px; transition:.15s; }
   .modal__close:hover { color: var(--red); }
-  .modal__body { padding:18px 24px 24px; overflow-y:auto; flex:1; }
+  .modal__body { padding:18px 24px 24px; overflow-y:auto; flex:1; -webkit-overflow-scrolling: touch; }
   .modal__hint { margin:0 0 14px; font-size:16px; color:var(--muted); }
   .recurring-list { list-style:none; margin:0 0 18px; padding:0; }
   .recurring-list:empty { display:none; }
@@ -139,17 +141,31 @@
   .rec-info { flex:1; min-width:0; }
   .rec-title { display:block; font-weight:700; word-break:break-word; }
   .rec-title::before { content:"↻ "; color:var(--red); }
-  .rec-meta { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
-  .rec-del { background:none; border:none; color:#e74c3c; font-size:24px; cursor:pointer; line-height:1; padding:0 4px; flex-shrink:0; }
+  .rec-desc { display:block; font-size:15px; color:#5d6d7e; margin-top:4px; white-space:pre-wrap; word-break:break-word; }
+  .rec-meta { display:block; font-size:14px; color:var(--muted); margin-top:4px; }
+  .rec-edit, .rec-del { background:none; border:none; font-size:22px; cursor:pointer; line-height:1; padding:4px 6px; flex-shrink:0; transition:.15s; }
+  .rec-edit { color:#2980b9; }
+  .rec-edit:hover { color:#1f6391; }
+  .rec-del { color:#e74c3c; }
   .rec-del:hover { color:#c0392b; }
+
+  .editing-banner { display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 14px; background:#fff3e0; border:1px solid #ffcc80; border-radius:8px;
+    font-size:16px; color:#e65100; }
+  .editing-banner[hidden] { display:none; }
+  .editing-banner button { background:none; border:0; color:#c0392b; font:inherit; font-size:15px;
+    cursor:pointer; padding:4px 10px; border-radius:6px; }
+  .editing-banner button:hover { background: rgba(192,57,43,.10); }
+
   .recurring-form, .tg-form { display:flex; flex-direction:column; gap:12px; padding:18px; background:#f6f3ec; border-radius:12px; }
-  .recurring-form input, .recurring-form select,
+  .recurring-form input, .recurring-form select, .recurring-form textarea,
   .tg-form input, .tg-form select, .tg-form textarea {
     font:inherit; font-size:17px; padding:10px 12px; border:1px solid #d0d8e0; border-radius:8px;
     background:#fff; color:var(--ink); outline:none; min-width:0; width:100%;
   }
+  .recurring-form textarea { resize: vertical; min-height: 64px; line-height: 1.35; }
   .tg-form textarea { resize: vertical; min-height: 70px; font-family: monospace; font-size: 14px; }
-  .recurring-form input:focus, .recurring-form select:focus,
+  .recurring-form input:focus, .recurring-form select:focus, .recurring-form textarea:focus,
   .tg-form input:focus, .tg-form select:focus, .tg-form textarea:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,.12); }
   .tg-form label { font-size:15px; color:var(--muted); display:block; }
   .tg-form .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
@@ -181,6 +197,11 @@
   .tg-help code { background:#fff; padding:1px 6px; border-radius:4px; font-size:13px; }
   .hint-small { color:var(--muted); font-size:13px; display:block; margin-top:4px; }
 
+  /* ---- Botões de tarefa sempre visíveis em dispositivos sem hover ---- */
+  @media (hover: none) {
+    .task__postpone, .task__del { opacity: 1; }
+  }
+
   @media (min-width: 1100px) {
     .page__inner { padding:42px 42px 30px; }
     .page__inner--left { padding-right:68px; }
@@ -206,6 +227,7 @@
     .day-label { font-size:20px; min-width:340px; }
   }
   @media (max-width: 700px) {
+    body { gap:14px; padding: 14px 10px; }
     .book { width:96vw; height: clamp(440px,72vh,620px); }
     .page__inner { padding:16px 14px 14px; }
     .page__inner--left { padding-right:26px; }
@@ -213,13 +235,33 @@
     .date__num { font-size:46px; }
     .date__wd { font-size:16px; }
     .date__my { font-size:13px; }
+    .task { gap:8px; padding:10px 0; }
     .task__text, .notes { font-size:16px; }
+    .task__check { flex-basis: 24px; width: 24px; height: 24px; }
+    .task__postpone, .task__del { padding: 6px 4px; min-width: 30px; min-height: 30px; font-size: 18px; }
     .notes { line-height:30px;
       background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 29px, var(--line) 29px, var(--line) 30px); }
     .day-label { min-width:0; font-size:15px; }
+    .modal__header { padding: 14px 18px; }
     .modal__header h2 { font-size:28px; }
+    .modal__body { padding: 14px 18px 20px; }
+    .modal__close { font-size:32px; padding: 4px 8px; min-width: 40px; min-height: 40px; }
+    .recurring-form, .tg-form { padding: 14px; }
+    .recurring-form input, .recurring-form select, .recurring-form textarea,
+    .tg-form input, .tg-form select, .tg-form textarea { font-size:16px; padding:10px 12px; }
+    .recurring-form button[type="submit"] { align-self: stretch; }
+    .rec-edit, .rec-del { min-width: 36px; min-height: 36px; padding: 6px 8px; }
     .date-picker { font-size:14px; padding:8px 12px; min-width:130px; }
+    .controls { gap:6px; }
+    .controls button { font-size:15px; padding: 9px 14px; }
     .sync-status { font-size: 11px; padding: 4px 10px; }
+    .modal-overlay { padding: 10px; }
+    .modal { max-height: 94vh; }
+  }
+  @media (max-width: 420px) {
+    .controls button { padding: 8px 11px; font-size: 14px; }
+    .date-picker { font-size: 13px; min-width: 110px; padding: 7px 10px; }
+    .day-label { font-size: 13px; }
   }
 </style>
 </head>
@@ -259,10 +301,15 @@
       <button class="modal__close" id="closeRecurringModal">×</button>
     </div>
     <div class="modal__body">
-      <p class="modal__hint">Aparecem automaticamente no dia configurado. Se caírem em sábado/domingo, escolha antecipar ou adiar. O horário é opcional — se preenchido, o lembrete só dispara a partir dessa hora.</p>
+      <p class="modal__hint">Aparecem automaticamente no dia configurado. Se caírem em sábado/domingo, escolha antecipar ou adiar. O horário é opcional — se preenchido, o lembrete só dispara a partir dessa hora. A <b>descrição</b> aparece só no Telegram (na agenda fica apenas o título).</p>
       <ul class="recurring-list" id="recurringList"></ul>
       <form class="recurring-form" id="recurringForm" autocomplete="off">
-        <input type="text" id="rText" maxlength="140" required placeholder="Ex.: Pagar conta de luz, trocar filtro...">
+        <div class="editing-banner" id="editingBanner" hidden>
+          <span>✏️ Editando lembrete fixo</span>
+          <button type="button" id="cancelEditBtn">Cancelar edição</button>
+        </div>
+        <input type="text" id="rText" maxlength="140" required placeholder="Título (ex.: Pagar conta de luz)">
+        <textarea id="rDesc" maxlength="600" rows="2" placeholder="Descrição / orientação (opcional) — aparece só no Telegram"></textarea>
         <div class="recurring-form__row">
           <select id="rType">
             <option value="monthly">Todo mês no dia</option>
@@ -291,7 +338,7 @@
           <label>🕐 Horário (opcional):</label>
           <input type="time" id="rTime" title="Deixe em branco para disparar em qualquer hora dentro da janela">
         </div>
-        <button type="submit">Adicionar lembrete fixo</button>
+        <button type="submit" id="rSubmitBtn">Adicionar lembrete fixo</button>
       </form>
     </div>
   </div>
@@ -588,7 +635,6 @@ function ensureRecurringForDay(dateKey, date) {
   const snoozed = new Set(day.snoozedRecurring || []);
   const validIds = new Set(store._recurring.map(r => r.id));
 
-  // Limpa IDs órfãos de snoozedRecurring
   if (day.snoozedRecurring) {
     day.snoozedRecurring = day.snoozedRecurring.filter(id => validIds.has(id));
   }
@@ -658,6 +704,14 @@ async function answerCallback(id, text) {
   } catch(e) {}
 }
 
+function buildReminderText(r) {
+  let msg = '⏰ Lembrete: ' + r.text;
+  if (r.desc && String(r.desc).trim()) {
+    msg += '\n\n' + String(r.desc).trim();
+  }
+  return msg;
+}
+
 async function checkAndSendReminders() {
   const tg = store._telegram;
   if (!tg.token || !tg.chatIds.length) return;
@@ -693,9 +747,10 @@ async function checkAndSendReminders() {
     if (h.count >= maxSends) continue;
     if (nowTs - h.lastSent < Number(tg.interval) * 60 * 1000) continue;
 
+    const msg = buildReminderText(r);
     let anySuccess = false;
     for (let i = 0; i < tg.chatIds.length; i++) {
-      const ok = await sendMessage(tg.chatIds[i], '⏰ Lembrete: ' + r.text, r.id, todayKey);
+      const ok = await sendMessage(tg.chatIds[i], msg, r.id, todayKey);
       if (ok) anySuccess = true;
       if (i < tg.chatIds.length - 1) await new Promise(res => setTimeout(res, 200));
     }
@@ -731,7 +786,6 @@ function snoozeRecurringToTomorrow(dateKey, recurringId) {
     }
   }
 
-  // Adiciona ao snoozedRecurring do dia seguinte
   const dateObj = dateFromKey(dateKey);
   dateObj.setDate(dateObj.getDate() + 1);
   const tomorrowKey = keyOf(dateObj);
@@ -879,6 +933,7 @@ const recurringModal    = document.getElementById('recurringModal');
 const recurringList     = document.getElementById('recurringList');
 const recurringForm     = document.getElementById('recurringForm');
 const rText             = document.getElementById('rText');
+const rDesc             = document.getElementById('rDesc');
 const rType             = document.getElementById('rType');
 const rMonthlyDay       = document.getElementById('rMonthlyDay');
 const rWeeklyDay        = document.getElementById('rWeeklyDay');
@@ -886,6 +941,9 @@ const rWeekend          = document.getElementById('rWeekend');
 const rTime             = document.getElementById('rTime');
 const openRecurringBtn  = document.getElementById('openRecurringBtn');
 const closeRecurringBtn = document.getElementById('closeRecurringModal');
+const editingBanner     = document.getElementById('editingBanner');
+const cancelEditBtn     = document.getElementById('cancelEditBtn');
+const rSubmitBtn        = document.getElementById('rSubmitBtn');
 
 const telegramModal     = document.getElementById('telegramModal');
 const openTelegramBtn   = document.getElementById('openTelegramBtn');
@@ -1084,6 +1142,8 @@ document.addEventListener('keydown', e => {
 });
 
 /* ============ MODAL: LEMBRETES FIXOS ============ */
+let editingRecurringId = null;
+
 function renderRecurringList() {
   if (store._recurring.length === 0) { recurringList.innerHTML = ''; return; }
   const wdNames = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
@@ -1105,23 +1165,71 @@ function renderRecurringList() {
         if (!inWin) meta += ' <b style="color:#e67e22;">⚠️ fora da janela</b>';
       }
     }
+    const descHTML = (r.desc && String(r.desc).trim())
+      ? `<span class="rec-desc">${esc(r.desc)}</span>` : '';
     return `<li>
       <div class="rec-info">
         <span class="rec-title">${esc(r.text)}</span>
+        ${descHTML}
         <span class="rec-meta">${meta}</span>
       </div>
-      <button type="button" class="rec-del" data-id="${r.id}" aria-label="Remover">×</button>
+      <button type="button" class="rec-edit" data-id="${r.id}" aria-label="Editar" title="Editar">✏️</button>
+      <button type="button" class="rec-del" data-id="${r.id}" aria-label="Remover" title="Remover">×</button>
     </li>`;
   }).join('');
 }
 
 recurringList.addEventListener('click', e => {
-  const btn = e.target.closest('.rec-del');
-  if (!btn) return;
-  const id = Number(btn.dataset.id);
+  const editBtn = e.target.closest('.rec-edit');
+  if (editBtn) {
+    const id = Number(editBtn.dataset.id);
+    const r = store._recurring.find(x => x.id === id);
+    if (!r) return;
+    enterEditMode(r);
+    return;
+  }
+  const delBtn = e.target.closest('.rec-del');
+  if (!delBtn) return;
+  const id = Number(delBtn.dataset.id);
   store._recurring = store._recurring.filter(r => r.id !== id);
+  if (editingRecurringId === id) cancelEditMode();
   save(); renderRecurringList();
 });
+
+function enterEditMode(r) {
+  editingRecurringId = r.id;
+  rText.value = r.text || '';
+  rDesc.value = r.desc || '';
+  rType.value = r.type || 'monthly';
+  if ((r.type || 'monthly') === 'monthly') {
+    rMonthlyDay.value = String(r.day || 1);
+  } else {
+    rWeeklyDay.value = String(r.day ?? 1);
+  }
+  rWeekend.value = r.weekend || 'keep';
+  rTime.value = r.time || '';
+  updateRecurringFormVisibility();
+  editingBanner.hidden = false;
+  rSubmitBtn.textContent = 'Salvar alterações';
+  try { rText.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(_) {}
+  rText.focus();
+}
+
+function cancelEditMode() {
+  editingRecurringId = null;
+  rText.value = '';
+  rDesc.value = '';
+  rTime.value = '';
+  rType.value = 'monthly';
+  rMonthlyDay.value = String(new Date().getDate());
+  rWeeklyDay.value = '1';
+  rWeekend.value = 'keep';
+  updateRecurringFormVisibility();
+  editingBanner.hidden = true;
+  rSubmitBtn.textContent = 'Adicionar lembrete fixo';
+}
+
+cancelEditBtn.addEventListener('click', cancelEditMode);
 
 recurringForm.addEventListener('submit', e => {
   e.preventDefault();
@@ -1131,16 +1239,33 @@ recurringForm.addEventListener('submit', e => {
   const day = type === 'monthly' ? Number(rMonthlyDay.value) : Number(rWeeklyDay.value);
   const weekend = rWeekend.value;
   const time = rTime.value || null;
-  const id = Date.now() + Math.floor(Math.random() * 1000);
-  store._recurring.push({ id, text, type, day, weekend, time });
+  const desc = rDesc.value.trim() || null;
+
+  if (editingRecurringId !== null) {
+    const r = store._recurring.find(x => x.id === editingRecurringId);
+    if (r) {
+      r.text = text;
+      r.desc = desc;
+      r.type = type;
+      r.day = day;
+      r.weekend = weekend;
+      r.time = time;
+    }
+    cancelEditMode();
+  } else {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    store._recurring.push({ id, text, desc, type, day, weekend, time });
+    rText.value = '';
+    rDesc.value = '';
+    rTime.value = '';
+  }
   save();
-  rText.value = '';
-  rTime.value = '';
   renderRecurringList();
+  ensureRecurringForDay(keyOf(dateAt(0)), dateAt(0));
 });
 
-function openModal() { renderRecurringList(); recurringModal.hidden = false; }
-function closeModal() { recurringModal.hidden = true; if (!navigating && !flipping) render(offset); }
+function openModal() { cancelEditMode(); renderRecurringList(); recurringModal.hidden = false; }
+function closeModal() { recurringModal.hidden = true; cancelEditMode(); if (!navigating && !flipping) render(offset); }
 openRecurringBtn.addEventListener('click', openModal);
 closeRecurringBtn.addEventListener('click', closeModal);
 recurringModal.addEventListener('click', e => { if (e.target === recurringModal) closeModal(); });
