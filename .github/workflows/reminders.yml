@@ -1,1 +1,25 @@
+name: Enviar Lembretes Agendados
 
+on:
+  schedule:
+    # Roda a cada 5 minutos (mínimo suportado pelo GitHub)
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # Permite rodar manualmente para testar
+
+jobs:
+  check-reminders:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Executar script de verificação
+        run: node check-reminders.js
+        env:
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
